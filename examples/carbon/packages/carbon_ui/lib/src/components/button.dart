@@ -11,7 +11,7 @@ enum ButtonKind { primary, secondary, tertiary, ghost, danger, dangerTertiary, d
 
 enum ButtonSize { xs, sm, md, lg, xl, v2xl }
 
-/// `Button` (data-slot="cds--btn") from the shadcn registry.
+/// `Button` (data-slot="cds--btn").
 class Button extends StatelessWidget {
   const Button({
     super.key,

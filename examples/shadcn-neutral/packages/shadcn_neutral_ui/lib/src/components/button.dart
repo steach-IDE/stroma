@@ -11,7 +11,7 @@ enum ButtonVariant { regular, destructive, outline, secondary, ghost, link }
 
 enum ButtonSize { regular, xs, sm, lg, icon, iconXs, iconSm, iconLg }
 
-/// `Button` (data-slot="button") from the shadcn registry.
+/// `Button` (data-slot="button").
 class Button extends StatelessWidget {
   const Button({
     super.key,

@@ -9,7 +9,7 @@ import '../tokens.dart';
 
 enum BadgeVariant { regular, secondary, destructive, outline, ghost, link }
 
-/// `Badge` (data-slot="badge") from the shadcn registry.
+/// `Badge` (data-slot="badge").
 class Badge extends StatelessWidget {
   const Badge({
     super.key,

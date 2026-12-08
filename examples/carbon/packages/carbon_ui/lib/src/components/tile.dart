@@ -7,7 +7,7 @@ import '../primitives/ds_style.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
-/// `Tile` (data-slot="cds--tile") from the shadcn registry.
+/// `Tile` (data-slot="cds--tile").
 class Tile extends StatelessWidget {
   const Tile({
     super.key,

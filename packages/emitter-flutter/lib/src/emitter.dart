@@ -752,7 +752,7 @@ String _widget(Map<String, dynamic> c) {
   ].join();
 
   final b = StringBuffer()
-    ..writeln('/// `$name` (data-slot="${c['slot']}") from the shadcn registry.')
+    ..writeln('/// `$name` (data-slot="${c['slot']}").')
     ..writeln('class $name extends StatelessWidget {')
     ..writeln('  const $name({${ctor.join(', ')}});')
     ..writeln()
