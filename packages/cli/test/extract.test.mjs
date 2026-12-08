@@ -87,5 +87,10 @@ test('on the shadcn example, extract infers the committed tokens and components'
   const [got, want] = [read(path.join(dir, config.dsir)), read(path.join(example, config.dsir))];
   // source.hash covers the extraction's index, which has gained sections since the committed file was written.
   assert.deepEqual(got.tokens, want.tokens);
+  // A width that hugs its text differs by under a pixel between macOS (the committed file) and Linux; all else is exact.
+  got.components.forEach((c, i) => c.rules.forEach((r, j) => {
+    const w = want.components[i]?.rules[j]?.set.w;
+    if (typeof w === 'number' && Math.abs(r.set.w - w) < 1) r.set.w = w;
+  }));
   assert.deepEqual(got.components, want.components);
 });

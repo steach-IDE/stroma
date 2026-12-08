@@ -36,7 +36,8 @@ Nothing.
 1. `feat-010`: `stroma verify` (Flutter goldens, the pixel comparison, `scorecard.md`), then `review` and `update`; extracting a hosted URL; publishing.
 2. `feat-024` (stacked inset rings and outlines) and `feat-020` (layout values).
 3. The shadcn and Carbon `inferred` DSIRs carry an older `source.hash`: tokens and components are unchanged.
-4. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
+4. Inference writes a text-hugging width (`w-fit`, shadcn's Badge) as a measured `w`, so it differs by platform (54.6094 on macOS, 54 on Linux, found by #57's CI). Such a width should not be a rule (`feat-020`).
+5. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
 
 ## Blockers and risks
 
