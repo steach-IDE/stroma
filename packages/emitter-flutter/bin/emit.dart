@@ -66,6 +66,15 @@ Future<void> main(List<String> args) async {
 
   final check = args.contains('--check');
   var stale = 0;
+  // Read before it is overwritten: the files an earlier emit wrote are the only ones this one may delete.
+  final manifest = File(p.join(out, '.stroma-files'));
+  final owned = manifest.existsSync() ? manifest.readAsLinesSync() : <String>[];
+  for (final rel in owned) {
+    if (p.isAbsolute(rel) || p.split(rel).contains('..')) {
+      stderr.writeln('.stroma-files names a path outside the package: $rel');
+      exit(1);
+    }
+  }
   for (final e in files.entries) {
     final file = File(p.join(out, e.key));
     if (check) {
@@ -78,19 +87,10 @@ Future<void> main(List<String> args) async {
       file.writeAsStringSync(e.value);
     }
   }
-  // Files the emitter owns but no longer writes (a renamed or removed component). Fonts, goldens
-  // (written by flutter test) and tool output are not the emitter's.
-  final outDir = Directory(out);
-  final leftovers = outDir.existsSync()
-      ? outDir
-            .listSync(recursive: true)
-            .whereType<File>()
-            .map((f) => p.posix.joinAll(p.split(p.relative(f.path, from: out))))
-            .where((rel) => !files.containsKey(rel))
-            .where((rel) => !RegExp(r'^(fonts|build|\.dart_tool|test/goldens)/').hasMatch(rel))
-            .where((rel) => !p.basename(rel).startsWith('.') && rel != 'pubspec.lock')
-            .toList()
-      : <String>[];
+  // Files an earlier emit wrote that this one does not (a renamed or removed component).
+  final leftovers = owned
+      .where((rel) => rel.isNotEmpty && !files.containsKey(rel) && File(p.join(out, rel)).existsSync())
+      .toList();
   for (final rel in leftovers) {
     if (check) {
       stderr.writeln('stale: ${p.relative(p.join(out, rel), from: repo)} is no longer emitted');

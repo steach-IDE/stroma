@@ -102,6 +102,8 @@ Map<String, String> emitPackage({
   out['test/oracle/build_node.dart'] = dart(_buildNode(components, packageName));
   out['test/oracle/cells.json'] =
       '${const JsonEncoder.withIndent('  ').convert(oracleCells(components, _modes(dsir)))}\n';
+  // What Stroma owns in the package: the next emit deletes from this list only, never anything else.
+  out['.stroma-files'] = '${(out.keys.toList()..sort()).join('\n')}\n';
   return out;
 }
 

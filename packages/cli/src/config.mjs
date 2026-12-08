@@ -17,6 +17,7 @@ export function readConfig(file) {
   const pkg = cfg.package;
   if (!pkg?.name || !pkg?.path) throw new Error(`${file}: "package" needs a "name" and a "path"`);
   if (!/^[a-z][a-z0-9_]*$/.test(pkg.name)) throw new Error(`${file}: package name "${pkg.name}" is not a Dart package name (lower case, digits, underscores)`);
+  if (cfg.handWritten?.length) throw new Error(`${file}: "handWritten" is not supported yet (${cfg.handWritten.join(', ')} would be generated anyway): remove it`);
   return {
     file,
     dir,

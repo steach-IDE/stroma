@@ -41,6 +41,7 @@ test('emit --check fails, naming the file, for an edited, a missing and a no-lon
   fs.appendFileSync(tag, '// edited by hand\n');
   fs.rmSync(tokens);
   fs.writeFileSync(old, '// a component that was removed\n');
+  fs.appendFileSync(path.join(dir, 'packages/carbon_ui/.stroma-files'), 'lib/src/components/old.dart\n'); // Stroma wrote it once
   const run = stroma(dir, 'emit', '--check');
   assert.equal(run.status, 1);
   assert.match(run.stderr, /stale: packages\/carbon_ui\/lib\/src\/components\/tag\.dart/);
@@ -49,6 +50,35 @@ test('emit --check fails, naming the file, for an edited, a missing and a no-lon
   assert.equal(stroma(dir, 'emit').status, 0);
   assert.equal(fs.existsSync(old), false, 'the file that is no longer emitted is removed');
   assert.equal(stroma(dir, 'emit', '--check').status, 0, 'and a check afterwards is clean');
+});
+
+test('emit never deletes or overwrites what it did not generate', () => {
+  const dir = copyExample('carbon', 'carbon_ui');
+  const pkg = path.join(dir, 'packages/carbon_ui');
+  const mine = ['lib/src/custom/data_grid.dart', 'lib/src/components/mine.dart', 'CHANGELOG.md'].map((f) => path.join(pkg, f));
+  for (const f of mine) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'mine'); }
+  assert.equal(stroma(dir, 'emit').status, 0);
+  assert.equal(stroma(dir, 'emit', '--check').status, 0);
+  for (const f of mine) assert.equal(fs.readFileSync(f, 'utf8'), 'mine', f);
+
+  const outside = path.join(dir, 'packages', 'keep.txt');
+  fs.writeFileSync(outside, 'keep');
+  fs.appendFileSync(path.join(pkg, '.stroma-files'), '../keep.txt\n');
+  const escaped = stroma(dir, 'emit');
+  assert.equal(escaped.status, 1);
+  assert.match(escaped.stderr, /outside the package/);
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'keep');
+
+  fs.rmSync(path.join(pkg, '.stroma-files'));
+  fs.writeFileSync(path.join(pkg, 'pubspec.yaml'), 'name: my_app\n');
+  const theirs = stroma(dir, 'emit');
+  assert.equal(theirs.status, 1);
+  assert.match(theirs.stderr, /did not generate/);
+  assert.equal(fs.readFileSync(path.join(pkg, 'pubspec.yaml'), 'utf8'), 'name: my_app\n');
+
+  const config = path.join(dir, 'stroma.config.json');
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, 'utf8')), handWritten: ['DataGrid'] }));
+  assert.match(stroma(dir, 'emit').stderr, /"handWritten" is not supported yet \(DataGrid/);
 });
 
 test('a DSIR the emitter cannot print, and a DSIR that is not there, fail with the reason', () => {
