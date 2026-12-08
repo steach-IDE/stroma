@@ -1,10 +1,11 @@
 # Stroma CLI
 
-**In one sentence:** `stroma` turns a committed DSIR into a Flutter package, running the Dart emitter compiled to JavaScript, so **Node alone** is enough: no Dart, no Flutter.
+**In one sentence:** `stroma` turns a Storybook build into a DSIR and a committed DSIR into a Flutter package (the Dart emitter compiled to JavaScript), so **Node alone** is enough: no Dart, no Flutter.
 
 ```sh
 pnpm install && pnpm run build     # once, with the Dart SDK on PATH: compiles the emitter into dist/
-node bin/stroma.mjs init --storybook <url or build folder> --name acme_ui
+node bin/stroma.mjs init --storybook <build folder> --name acme_ui --license MIT
+node bin/stroma.mjs extract        # renders the build, writes design-system/acme_ui.dsir.json and dsir.lock
 node bin/stroma.mjs emit           # writes the package from design-system/acme_ui.dsir.json
 node bin/stroma.mjs emit --check   # exit 1, naming the file, if a generated file is stale
 ```
@@ -16,22 +17,24 @@ node bin/stroma.mjs emit --check   # exit 1, naming the file, if a generated fil
 | Command | Status |
 | --- | --- |
 | `init` | Writes `stroma.config.json` from flags, or from prompts on a terminal. Refuses to overwrite without `--force` |
+| `extract` | Renders every story of a local `storybook build`, writes the DSIR and `dsir.lock`, prints coverage gaps and blocked requests. Downloads Chromium on first run. `--root <selector>` for a system that marks no parts. The raw cells stay in `.stroma/extract` (gitignore it) |
 | `emit` | Writes the Flutter package from the DSIR; removes files the emitter no longer writes; says which font files the package needs |
 | `emit --check` | Exits 1 naming each stale file (edited, missing, or no longer emitted); the guard for a pull request |
-| `extract`, `review`, `verify`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
+| `review`, `verify`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
 
 ## `stroma.config.json`
 
 ```json
 {
-  "source": { "storybookBuild": "storybook/storybook-static" },
+  "source": { "storybookBuild": "storybook/storybook-static", "license": "Apache-2.0", "root": ".cds--btn, .cds--tag, .cds--tile" },
   "package": { "name": "carbon_ui", "path": "packages/carbon_ui" },
   "dsir": "inferred/carbon.dsir.json",
+  "overrides": "overrides.json",
   "handWritten": []
 }
 ```
 
-Paths are relative to the config file. `dsir` defaults to `design-system/<package name>.dsir.json`; `package.fonts: false` writes a package with no fonts; `scribMapping` adds the Scrib adapter. The three examples (`examples/*/stroma.config.json`) are working configs.
+Paths are relative to the config file. `dsir` defaults to `design-system/<package name>.dsir.json`; `package.fonts: false` writes a package with no fonts; `scribMapping` adds the Scrib adapter. For `extract`: `source.license` is required; `source.root` and `source.version` are optional; `overrides` is a file or a folder of `*.json` applied in name order (default `design-system/overrides`), in the format `packages/infer` describes. The three examples (`examples/*/stroma.config.json`) are working configs.
 
 ## How the JavaScript emitter is built, and why it can be trusted
 
@@ -41,5 +44,7 @@ Paths are relative to the config file. `dsir` defaults to `design-system/<packag
 | --- | --- | --- |
 | `the emitter is not built` | `dist/` is a build output, not committed | `pnpm run build` (needs the Dart SDK once) |
 | `no stroma.config.json` | Not run from the project folder | `stroma init`, or `--config <file>` |
-| `the DSIR … does not exist` | `extract` is not in this version | Put the DSIR at the path the message names, or set `"dsir"` |
+| `the DSIR … does not exist` | `extract` has not run | Run it, put the DSIR at the path the message names, or set `"dsir"` |
+| `needs "source.license"` | The licence is missing, unknown or forbids derivatives | Set the SPDX id, if you may convert this system |
+| `a hosted Storybook URL is not supported yet` | `extract` reads a folder | `storybook build`, then set `source.storybookBuild` |
 | `DSIR style key "…" has no Flutter mapping` | The DSIR holds a style the emitter cannot print | Teach the emitter the key (see `packages/emitter-flutter`) |

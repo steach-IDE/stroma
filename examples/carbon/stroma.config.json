@@ -1,6 +1,7 @@
 {
-  "source": { "storybookBuild": "storybook/storybook-static" },
+  "source": { "storybookBuild": "storybook/storybook-static", "license": "Apache-2.0", "root": ".cds--btn, .cds--tag, .cds--tile" },
   "package": { "name": "carbon_ui", "path": "packages/carbon_ui" },
   "dsir": "inferred/carbon.dsir.json",
+  "overrides": "overrides.json",
   "handWritten": []
 }

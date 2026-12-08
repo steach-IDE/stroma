@@ -1,7 +1,8 @@
 {
-  "source": { "storybookBuild": "storybook/storybook-static" },
+  "source": { "storybookBuild": "storybook/storybook-static", "license": "MIT" },
   "package": { "name": "shadcn_neutral_ui", "path": "packages/shadcn_neutral_ui" },
   "dsir": "inferred/shadcn.dsir.json",
   "scribMapping": "../../packages/adapter-scrib/mappings/shadcn.scrib.json",
+  "overrides": "overrides.json",
   "handWritten": []
 }

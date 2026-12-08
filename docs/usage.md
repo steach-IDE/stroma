@@ -2,7 +2,7 @@
 
 **In one sentence:** A design-system team points Stroma at its Storybook, reviews the description Stroma extracts, and commits a generated Flutter package that CI keeps in sync with every release.
 
-> **Partly built.** This page is the design the CLI is built to (`feat-010` to `feat-012` in `feature_list.json`). What exists today (`packages/cli`): **`init`, `emit` and `emit --check`**, running the emitter compiled to JavaScript on Node alone. `extract`, `review`, `verify` and `update`, the Dart CLI and the Docker image are planned: where this page describes them, read "Stroma will do".
+> **Partly built.** This page is the design the CLI is built to (`feat-010` to `feat-012` in `feature_list.json`). What exists today (`packages/cli`): **`init`, `extract` (from a local `storybook build`, not yet a URL), `emit` and `emit --check`**, running on Node alone. `review`, `verify` and `update`, the Dart CLI and the Docker image are planned: where this page describes them, read "Stroma will do".
 
 ---
 
@@ -75,14 +75,14 @@ A minimal `stroma.config.json`:
 
 ```json
 {
-  "source": { "storybook": "https://storybook.acme.dev", "version": "4.2.0" },
+  "source": { "storybookBuild": "./storybook-static", "license": "MIT", "version": "4.2.0" },
   "package": { "name": "acme_ui", "path": "packages/acme_ui" },
   "themes": { "light": {}, "dark": { "className": "dark" } },
   "handWritten": []
 }
 ```
 
-For a private design system, use a local `storybook build` output instead of a URL: `"source": { "storybookBuild": "./storybook-static", "version": "4.2.0" }`. Stroma needs no credentials and makes no network calls to your systems.
+`source.license` is required (an SPDX id): `extract` refuses a design system whose licence is unknown or forbids derivative work. A hosted URL (`"storybook": "https://…"`) is planned. Stroma needs no credentials and makes no network calls to your systems.
 
 ---
 
