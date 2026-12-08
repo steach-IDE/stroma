@@ -60,6 +60,15 @@ test('an override naming nothing fails, naming it, and writes no DSIR', () => {
   assert.equal(fs.existsSync(p.dsir), false);
 });
 
+test('a story with no marked root says to set source.root', () => {
+  const p = project();
+  const html = path.join(p.dir, 'sb/iframe.html');
+  fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(' data-slot="chip"', ''));
+  const run = stroma(p.dir, 'extract');
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /no component root.*Set "source\.root"/s);
+});
+
 test('extract refuses a source it may not or cannot read, saying why', () => {
   for (const [source, why] of [
     [{ license: undefined }, /needs "source\.license"/],

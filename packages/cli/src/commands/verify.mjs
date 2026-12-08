@@ -18,7 +18,7 @@ export async function run({ cwd, args, out, err }) {
   const file = findConfig(cwd, i >= 0 ? args[i + 1] : undefined);
   const cfg = readConfig(file);
   // Everything that can fail quickly does so before the slow extraction.
-  if (emitCheck({ cwd, args: ['--check', '--config', file], out, err }) !== 0) return 1;
+  if (await emitCheck({ cwd, args: ['--check', '--config', file], out, err }) !== 0) return 1;
   const dsir = read(cfg.dsirFile);
   const mapping = cfg.mappingFile ? read(cfg.mappingFile) : null;
   const { fonts } = emit({ dsir, mapping, packageName: cfg.packageName, withFonts: cfg.withFonts });

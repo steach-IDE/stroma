@@ -10,7 +10,7 @@ enum TagType { red, blue, cyan, teal, green, gray, highContrast, outline }
 
 enum TagSize { sm, md, lg }
 
-/// `Tag` (data-slot="cds--tag") from the shadcn registry.
+/// `Tag` (data-slot="cds--tag").
 class Tag extends StatelessWidget {
   const Tag({super.key, this.children = const [], this.type = TagType.red, this.size = TagSize.md});
 

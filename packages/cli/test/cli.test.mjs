@@ -41,6 +41,7 @@ test('emit --check fails, naming the file, for an edited, a missing and a no-lon
   fs.appendFileSync(tag, '// edited by hand\n');
   fs.rmSync(tokens);
   fs.writeFileSync(old, '// a component that was removed\n');
+  fs.appendFileSync(path.join(dir, 'packages/carbon_ui/.stroma-files'), 'lib/src/components/old.dart\n'); // Stroma wrote it once
   const run = stroma(dir, 'emit', '--check');
   assert.equal(run.status, 1);
   assert.match(run.stderr, /stale: packages\/carbon_ui\/lib\/src\/components\/tag\.dart/);
@@ -51,6 +52,35 @@ test('emit --check fails, naming the file, for an edited, a missing and a no-lon
   assert.equal(stroma(dir, 'emit', '--check').status, 0, 'and a check afterwards is clean');
 });
 
+test('emit never deletes or overwrites what it did not generate', () => {
+  const dir = copyExample('carbon', 'carbon_ui');
+  const pkg = path.join(dir, 'packages/carbon_ui');
+  const mine = ['lib/src/custom/data_grid.dart', 'lib/src/components/mine.dart', 'CHANGELOG.md'].map((f) => path.join(pkg, f));
+  for (const f of mine) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'mine'); }
+  assert.equal(stroma(dir, 'emit').status, 0);
+  assert.equal(stroma(dir, 'emit', '--check').status, 0);
+  for (const f of mine) assert.equal(fs.readFileSync(f, 'utf8'), 'mine', f);
+
+  const outside = path.join(dir, 'packages', 'keep.txt');
+  fs.writeFileSync(outside, 'keep');
+  fs.appendFileSync(path.join(pkg, '.stroma-files'), '../keep.txt\n');
+  const escaped = stroma(dir, 'emit');
+  assert.equal(escaped.status, 1);
+  assert.match(escaped.stderr, /outside the package/);
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'keep');
+
+  fs.rmSync(path.join(pkg, '.stroma-files'));
+  fs.writeFileSync(path.join(pkg, 'pubspec.yaml'), 'name: my_app\n');
+  const theirs = stroma(dir, 'emit');
+  assert.equal(theirs.status, 1);
+  assert.match(theirs.stderr, /did not generate/);
+  assert.equal(fs.readFileSync(path.join(pkg, 'pubspec.yaml'), 'utf8'), 'name: my_app\n');
+
+  const config = path.join(dir, 'stroma.config.json');
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, 'utf8')), handWritten: ['DataGrid'] }));
+  assert.match(stroma(dir, 'emit').stderr, /"handWritten" is not supported yet \(DataGrid/);
+});
+
 test('a DSIR the emitter cannot print, and a DSIR that is not there, fail with the reason', () => {
   const dir = copyExample('carbon', 'carbon_ui');
   const file = path.join(dir, 'inferred/carbon.dsir.json');
@@ -59,7 +89,13 @@ test('a DSIR the emitter cannot print, and a DSIR that is not there, fail with t
   fs.writeFileSync(file, JSON.stringify(dsir));
   const bad = stroma(dir, 'emit');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /no Flutter mapping/);
+  assert.match(bad.stderr, /unknown key "mixBlendMode"/);
+  const noAlpha = JSON.parse(fs.readFileSync(path.join(repo, 'examples/carbon/inferred/carbon.dsir.json'), 'utf8'));
+  noAlpha.components[0].rules[0].set.bg = { token: 'cds-background' };
+  fs.writeFileSync(file, JSON.stringify(noAlpha));
+  const invalid = stroma(dir, 'emit');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /is not a valid DSIR:\n\s+\/components\/0\/rules\/0\/set\/bg/);
   fs.rmSync(file);
   const missing = stroma(dir, 'emit');
   assert.equal(missing.status, 1);
@@ -87,4 +123,27 @@ test('the commands that are not built yet say so and exit non-zero; an unknown o
     assert.match(run.stderr, /not in this version/);
   }
   assert.equal(stroma(tmp(), 'frobnicate').status, 2);
+});
+
+test('the packed tarball installs in an empty folder and emits there, with Node alone', () => {
+  const dir = copyExample('carbon', 'carbon_ui');
+  const npm = (cwd, ...args) => {
+    const run = spawnSync('npm', args, { cwd, encoding: 'utf8' });
+    assert.equal(run.status, 0, `npm ${args[0]}: ${run.stderr}`);
+    return run.stdout;
+  };
+  const packs = tmp();
+  npm(root, 'pack', '--ignore-scripts', '--pack-destination', packs); // `pnpm test` has just built dist/
+  const user = tmp();
+  fs.writeFileSync(path.join(user, 'package.json'), '{}');
+  npm(user, 'install', '--no-audit', '--no-fund', path.join(packs, fs.readdirSync(packs)[0]));
+  const installed = path.join(user, 'node_modules', '@steach', 'stroma');
+  for (const f of ['LICENSE', 'README.md']) assert.ok(fs.existsSync(path.join(installed, f)), f);
+  fs.rmSync(path.join(dir, 'packages'), { recursive: true });
+  const run = spawnSync(process.execPath, [path.join(installed, 'bin', 'stroma.mjs'), 'emit'], { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const committed = path.join(repo, 'examples', 'carbon', 'packages', 'carbon_ui');
+  for (const f of fs.readFileSync(path.join(committed, '.stroma-files'), 'utf8').split('\n').filter(Boolean)) {
+    assert.equal(fs.readFileSync(path.join(dir, 'packages', 'carbon_ui', f), 'utf8'), fs.readFileSync(path.join(committed, f), 'utf8'), f);
+  }
 });

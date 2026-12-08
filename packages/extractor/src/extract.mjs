@@ -228,6 +228,6 @@ export async function extract({ storybook, out, stories = [], where = {}, root }
     ...(c.uncontrolled.length ? [`${id}: args with a control that no cell varies: ${c.uncontrolled.join(', ')}`] : []),
   ]);
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ extractor: 'stroma-extractor 0.0.0', stories: described, cells, coverage, fonts, page: Object.fromEntries(Object.entries(pageColours).sort()), ...(blocked.size ? { blocked: [...blocked].sort() } : {}) }, null, 2) + '\n');
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ extractor: 'stroma-extractor 0.0.0', ...(root ? { root } : {}), stories: described, cells, coverage, fonts, page: Object.fromEntries(Object.entries(pageColours).sort()), ...(blocked.size ? { blocked: [...blocked].sort() } : {}) }, null, 2) + '\n');
   return { stories: selected.length, cells: cells.length, gaps };
 }

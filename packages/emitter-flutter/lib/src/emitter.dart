@@ -81,7 +81,8 @@ Map<String, String> emitPackage({
   final files = <String, List<Map<String, dynamic>>>{};
   for (final c in components) {
     // CardHeader, CardTitle, ... live in card.dart, as they do in card.tsx.
-    final file = _snake(RegExp('^[A-Z][a-z]+').firstMatch(c['name'] as String)!.group(0)!);
+    final name = c['name'] as String;
+    final file = _snake(RegExp('^[A-Z][a-z]+').stringMatch(name) ?? name);
     (files[file] ??= []).add(c);
   }
   for (final entry in files.entries) {
@@ -102,6 +103,8 @@ Map<String, String> emitPackage({
   out['test/oracle/build_node.dart'] = dart(_buildNode(components, packageName));
   out['test/oracle/cells.json'] =
       '${const JsonEncoder.withIndent('  ').convert(oracleCells(components, _modes(dsir)))}\n';
+  // What Stroma owns in the package: the next emit deletes from this list only, never anything else.
+  out['.stroma-files'] = '${(out.keys.toList()..sort()).join('\n')}\n';
   return out;
 }
 
@@ -117,6 +120,8 @@ List<(String, int)> fontFiles(Map<String, dynamic> dsir) {
       if (w is int) weights.add(w);
     }
   }
+  // A CSS system font keyword has no file to ship: the platform's own font draws the text.
+  if (_systemFamilies.contains(_fontFamily(dsir))) return [];
   final family = _fontFamily(dsir).replaceAll(' ', '');
   return [
     for (final w in weights.toList()..sort())
@@ -128,6 +133,11 @@ List<(String, int)> fontFiles(Map<String, dynamic> dsir) {
         ),
   ];
 }
+
+const _systemFamilies = {
+  '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', //
+  'sans-serif', 'serif', 'monospace',
+};
 
 String _pubspec(String name, Map<String, dynamic> dsir, bool withFonts) {
   final fonts = fontFiles(dsir)
@@ -154,7 +164,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
-${withFonts ? '''
+${withFonts && fonts.isNotEmpty ? '''
 flutter:
   fonts:
     - family: ${_fontFamily(dsir)}
@@ -742,7 +752,7 @@ String _widget(Map<String, dynamic> c) {
   ].join();
 
   final b = StringBuffer()
-    ..writeln('/// `$name` (data-slot="${c['slot']}") from the shadcn registry.')
+    ..writeln('/// `$name` (data-slot="${c['slot']}").')
     ..writeln('class $name extends StatelessWidget {')
     ..writeln('  const $name({${ctor.join(', ')}});')
     ..writeln()

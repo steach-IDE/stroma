@@ -6,7 +6,7 @@ import '../primitives/ds_style.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
-/// `Card` (data-slot="card") from the shadcn registry.
+/// `Card` (data-slot="card").
 class Card extends StatelessWidget {
   const Card({super.key, this.children = const []});
 
@@ -54,7 +54,7 @@ DsStyle resolveCardStyle(DsTokens t) {
   return root;
 }
 
-/// `CardAction` (data-slot="card-action") from the shadcn registry.
+/// `CardAction` (data-slot="card-action").
 class CardAction extends StatelessWidget {
   const CardAction({super.key, this.child});
 
@@ -78,7 +78,7 @@ DsStyle resolveCardActionStyle(DsTokens t) {
   return root;
 }
 
-/// `CardContent` (data-slot="card-content") from the shadcn registry.
+/// `CardContent` (data-slot="card-content").
 class CardContent extends StatelessWidget {
   const CardContent({super.key, this.child});
 
@@ -102,7 +102,7 @@ DsStyle resolveCardContentStyle(DsTokens t) {
   return root;
 }
 
-/// `CardDescription` (data-slot="card-description") from the shadcn registry.
+/// `CardDescription` (data-slot="card-description").
 class CardDescription extends StatelessWidget {
   const CardDescription({super.key, this.child});
 
@@ -134,7 +134,7 @@ DsStyle resolveCardDescriptionStyle(DsTokens t) {
   return root;
 }
 
-/// `CardFooter` (data-slot="card-footer") from the shadcn registry.
+/// `CardFooter` (data-slot="card-footer").
 class CardFooter extends StatelessWidget {
   const CardFooter({super.key, this.children = const []});
 
@@ -165,7 +165,7 @@ DsStyle resolveCardFooterStyle(DsTokens t) {
   return root;
 }
 
-/// `CardHeader` (data-slot="card-header") from the shadcn registry.
+/// `CardHeader` (data-slot="card-header").
 class CardHeader extends StatelessWidget {
   const CardHeader({super.key, this.children = const [], this.action});
 
@@ -202,7 +202,7 @@ DsStyle resolveCardHeaderStyle(DsTokens t, {required bool hasAction}) {
   return root;
 }
 
-/// `CardTitle` (data-slot="card-title") from the shadcn registry.
+/// `CardTitle` (data-slot="card-title").
 class CardTitle extends StatelessWidget {
   const CardTitle({super.key, this.child});
 

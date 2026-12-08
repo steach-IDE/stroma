@@ -59,7 +59,13 @@ export async function extractCache(cfg, out, rootFlag) {
   const fresh = `${extraction}.new`;
   fs.rmSync(fresh, { recursive: true, force: true });
   const root = rootFlag ?? source.root;
-  const result = await extract({ storybook: source.build, out: fresh, root });
+  let result;
+  try {
+    result = await extract({ storybook: source.build, out: fresh, root });
+  } catch (e) {
+    if (!/no component root/.test(e.message)) throw e;
+    throw new Error(`${e.message}. Set "source.root" in ${path.basename(cfg.file)} to the class on each component's outer element, for example ".acme-button, .acme-badge"`);
+  }
   fs.rmSync(extraction, { recursive: true, force: true });
   fs.renameSync(fresh, extraction);
   return { ...result, source, root, extraction };

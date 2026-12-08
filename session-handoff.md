@@ -2,24 +2,23 @@
 
 ## Current objective
 
-`feat-010` (the npm CLI) is in progress: `init`, `extract`, `emit`, `emit --check` and `verify` run.
+Make `feat-010` usable by someone outside this repository.
 
 ## Completed this session
 
-- Merged PR #55 (issue #54: `init`, `emit`) and PR #57 (issue #56: `extract`).
-- Merged PR #59 (issue #58: `verify`, `scorecard.md`).
-- Issue #60, branch `feat/60-card-verify`: `verify` compares Card and its parts.
+- Merged PRs #55, #57, #59, #61 (`init`, `emit`, `extract`, `verify`, Card comparison).
+- Issues #62-#69, a stack of local branches (each built on the one before), tip `chore/69-installable`: fixes found by running the packed CLI on Mantine. **Not pushed** when this was written.
 
 ## Verification evidence
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Verify | `node --test test/verify.test.mjs` in `packages/cli` | 4/4 pass |
-| Baseline | `./init.sh` | green |
+| Mantine trial | packed CLI, `init` to `verify` | 120/120 cells (macOS) |
+| Baseline | `./init.sh` | see the last commit |
 
 ## Blockers
 
-None.
+Drawing CSS outlines needs a DSIR format decision. Publishing needs the npm name.
 
 ## Next session startup
 
@@ -27,4 +26,4 @@ None.
 
 ## Recommended next step
 
-Check #60's pull request. Then `stroma review` (a local report of the DSIR and its unsupported items). Open the issue first; run `.github/scripts/work-gate.sh` before pushing.
+Push the stack as one pull request closing #62-#69, and check CI on Linux. Then ask about outlines and publishing.

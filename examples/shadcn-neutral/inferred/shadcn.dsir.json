@@ -4,7 +4,7 @@
     "kind": "storybook",
     "url": "local Storybook build",
     "license": "MIT",
-    "hash": "sha256:39383759f0d7ef8da7a9c3b635f81ceaa7812141f07de8c11089e44b0f2af0a7"
+    "hash": "sha256:fe76d69463fef81d577dfaf0da3c6417767ac99e03c7d9718687b22d43cf7f17"
   },
   "tokens": {
     "color": {
@@ -578,7 +578,12 @@
         }
       ],
       "noops": [],
-      "unsupported": []
+      "unsupported": [
+        {
+          "what": "outline in 12 of 60 cells (focused)",
+          "why": "a DSIR has no outline, so Flutter draws none; e.g. 1px auto oklab(0.556 0 0 / 0.5), offset 1px"
+        }
+      ]
     },
     {
       "name": "Button",

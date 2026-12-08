@@ -91,7 +91,7 @@ A minimal `stroma.config.json`:
 Generated files are never edited by hand; `emit --check` fails if one was. Change the output in one of two ways instead:
 
 1. **Correct the description.** Put a file in `design-system/overrides/`, such as a renamed variant, a token Stroma couldn't name, or a corrected padding. Stroma merges it into the DSIR before emitting, and the scorecard lists every override.
-2. **Write a component yourself.** List it in `handWritten` and write it in `lib/src/custom/`. Stroma stops generating it, still exports it from the package, and still checks it with `verify`.
+2. **Write a component yourself** (planned; today a non-empty `handWritten` is an error). List it in `handWritten` and write it in `lib/src/custom/`. Stroma stops generating it, still exports it from the package, and still checks it with `verify`.
 
 Use the first for small fixes and the second for components Stroma can't convert, such as a data grid or a command palette.
 

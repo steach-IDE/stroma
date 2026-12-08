@@ -14,7 +14,7 @@ const DECLARED_BY = {
   bg: ['background-color', 'background'],
   fg: ['color'],
   borderWidth: ['border', 'border-width', 'border-top-width'],
-  borderColor: ['border-color', 'border-top-color'],
+  borderColor: ['border', 'border-top', 'border-color', 'border-top-color'],
   fontSize: ['font-size', 'font'],
   lineHeightFactor: ['line-height', 'font'],
   fontWeight: ['font-weight', 'font'],
@@ -122,7 +122,14 @@ export function valuesOf(el, literalColor, force = new Set()) {
 
   for (const [key, prop] of [['bg', 'background-color'], ['fg', 'color'], ['borderColor', 'border-top-color']]) {
     if (!declared(key)) continue;
-    const ref = colorRef(winning(el.rules, DECLARED_BY[key]));
+    let from = DECLARED_BY[key];
+    if (key === 'borderColor') {
+      // `border: 0` (a CSS reset) is not a colour to record; and a `var()` in the shorthand names a whole border.
+      const longhand = winning(el.rules, ['border-color', 'border-top-color']) != null;
+      if (!longhand && !force.has(key) && !(px(s['border-top-width']) > 0)) continue;
+      from = ['border-color', 'border-top-color'];
+    }
+    const ref = colorRef(winning(el.rules, from));
     literals[key] = literalColor(s[prop]);
     set(key, ref ?? literals[key], Boolean(ref?.token));
   }

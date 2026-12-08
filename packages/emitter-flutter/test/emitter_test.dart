@@ -121,6 +121,16 @@ void main() {
     );
   });
 
+  test('a system font family needs no font files', () {
+    for (final family in ['-apple-system', 'system-ui', 'sans-serif']) {
+      final dsir = {
+        'tokens': {'font': {'sans': {'family': family}}},
+        'components': <Object>[],
+      };
+      expect(fontFiles(dsir), isEmpty, reason: family);
+    }
+  });
+
   test('a DSIR\'s font files come from its family and the weights its rules use', () {
     expect(fontFiles(dsir).map((f) => f.$1), [
       'Inter-Regular.ttf',

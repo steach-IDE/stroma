@@ -41,6 +41,7 @@ Where the extraction holds `<cell>.png` (the extractor saves one per cell), the 
 | Check | How | |
 | --- | --- | --- |
 | Text colour | The glyph pixel furthest from the background, in Chrome's image and in Flutter's golden, ΔE2000 | **Gated at 5**: thin glyphs antialias differently in the two engines, so the tolerance is wider than the 2 for a flat fill |
+| Border colour | Where the browser has a border at least 1 px wide, the top edge's middle in Flutter's render against the computed colour over the background | **Gated at 5** |
 | SSIM | Mean SSIM of the two images over the root's box plus a 6 px margin, on luma | Reported, per cell and per component |
 
 A Flutter cell is matched to the story that draws the same thing (a cell with an icon to a story whose root has one), so shadcn's Button and Badge go through the same path as Carbon and Material UI. A damaged golden is caught: with one cell's text painted red, 779 of 780 Carbon cells passed and that cell alone failed (white against red, ΔE 45.8).

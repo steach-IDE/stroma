@@ -13,13 +13,32 @@ node bin/stroma.mjs verify         # needs Flutter: compares the package with th
 
 (Published as `@steach/stroma` it is `npx @steach/stroma <command>`; it is not published yet.)
 
+## Quickstart: your own design system
+
+Stroma is not on npm yet. Someone with this repository and the Dart SDK builds the tarball once (`pnpm install && npm pack` in `packages/cli`); you need Node 20.19+, and Flutter for `verify`.
+
+```sh
+npm install /path/to/steach-stroma-0.0.0.tgz
+npx storybook build                       # in your design system: writes storybook-static/
+npx stroma init --storybook ./storybook-static --name acme_ui --license MIT
+npx stroma extract                        # downloads Chromium the first time
+npx stroma emit                           # writes packages/acme_ui
+npx stroma verify                         # compares it with the browser; read design-system/scorecard.md
+```
+
+**What your Storybook needs:** variants as `argTypes` with `options`; a `theme` global with toolbar items, if you have themes; and each component's outer element marked with `data-slot`, `data-part` or `data-scope`. Without a marker, set `"source": { "root": ".acme-button, .acme-badge" }` in `stroma.config.json` to the classes those elements carry.
+
+**Fonts:** `emit` names the `.ttf` files to copy into the package's `fonts/`. A system font (`system-ui`, `-apple-system`) needs none.
+
+**What to expect.** It suits components drawn from one element with an optional icon and text: buttons, badges, tags, tiles. **Not covered:** inputs, dialogs, menus, tables or anything with its own behaviour; CSS outlines (so a focus indicator drawn that way is missing in Flutter); pseudo-elements and portals. Compound components such as cards are only compared for shadcn's. Always read the scorecard's "Unsupported" and "not verified" rows, and look at the package before you ship it: the gates check sizes and colours, not every pixel.
+
 ## What works in this version
 
 | Command | Status |
 | --- | --- |
 | `init` | Writes `stroma.config.json` from flags, or from prompts on a terminal. Refuses to overwrite without `--force` |
 | `extract` | Renders every story of a local `storybook build`, writes the DSIR and `dsir.lock`, prints coverage gaps and blocked requests. Downloads Chromium on first run. `--root <selector>` for a system that marks no parts. The raw cells stay in `.stroma/extract` (gitignore it) |
-| `emit` | Writes the Flutter package from the DSIR; removes files the emitter no longer writes; says which font files the package needs |
+| `emit` | Writes the Flutter package from the DSIR and lists what it wrote in `.stroma-files` (commit it); removes only listed files it no longer writes, never files you added; refuses a folder holding someone else's package; says which font files the package needs |
 | `emit --check` | Exits 1 naming each stale file (edited, missing, or no longer emitted); the guard for a pull request |
 | `verify` | Checks the package is up to date and has its fonts, extracts the Storybook again, renders the package with Flutter and compares. Writes `scorecard.md` next to the DSIR; exits 1 if a gate fails or nothing was compared. A component with no compared cell is "not verified" (it does not fail the run). Parts of a compound component are gated on position, height and text colour only. Leaves the DSIR and goldens alone. Renders differ by platform: treat Linux as the reference |
 | `review`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
@@ -49,4 +68,5 @@ Paths are relative to the config file. `dsir` defaults to `design-system/<packag
 | `the DSIR … does not exist` | `extract` has not run | Run it, put the DSIR at the path the message names, or set `"dsir"` |
 | `needs "source.license"` | The licence is missing, unknown or forbids derivatives | Set the SPDX id, if you may convert this system |
 | `a hosted Storybook URL is not supported yet` | `extract` reads a folder | `storybook build`, then set `source.storybookBuild` |
+| `… is not a valid DSIR` | The file does not match the format (`packages/dsir`) | Fix the paths it lists, or run `extract` again |
 | `DSIR style key "…" has no Flutter mapping` | The DSIR holds a style the emitter cannot print | Teach the emitter the key (see `packages/emitter-flutter`) |

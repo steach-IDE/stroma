@@ -5,15 +5,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { oklchToSrgb, hex } from '../../enricher-shadcn/oklch.mjs';
+import { validate } from '../../dsir/src/validate.mjs';
 import { valuesOf, fallbacksOf } from './values.mjs';
 import { mine } from './mine.mjs';
 import { pageTokenNames } from '../../dsir/src/page.mjs';
 import { applyOverrides } from './overrides.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const { oklchToSrgb, hex } = await import(path.join(here, '..', '..', 'enricher-shadcn', 'oklch.mjs'));
-const { validate } = await import(path.join(here, '..', '..', 'dsir', 'src', 'validate.mjs'));
 
 const COLOR_KEYS = ['bg', 'fg', 'borderColor', 'ringColor'];
 const SPACING_KEYS = ['h', 'w', 'px', 'py', 'pt', 'pb', 'gap'];
@@ -22,7 +20,18 @@ export const blockOf = (cls) => {
   const c = cls.split(/\s+/);
   return c.find((x) => c.some((y) => y.startsWith(`${x}--`))) ?? c[0];
 };
-const slotOf = (e) => e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope'] ?? (e.attrs.class ? blockOf(e.attrs.class) : null);
+/**
+ * An element's part: its marker; else the class the extraction's `root` selector names (a CSS-module hash or a utility
+ * class may come first on the element); else its block class.
+ */
+export const slotNamer = (root = '') => {
+  const named = root.split(',').map((s) => s.trim()).filter((s) => /^\.[\w-]+$/.test(s)).map((s) => s.slice(1));
+  return (e) => {
+    const classes = (e.attrs.class ?? '').split(/\s+/).filter(Boolean);
+    return e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope']
+      ?? named.find((c) => classes.includes(c)) ?? (classes.length ? blockOf(e.attrs.class) : null);
+  };
+};
 // `cds--btn` -> Btn: the design system's prefix is not part of the component's name.
 export const pascal = (slot) => slot.split('--').pop().split(/[-_]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -52,8 +61,15 @@ export function literalColor(css) {
   throw new Error(`a colour Stroma can't read yet: ${css}`);
 }
 
+/** A visible CSS outline as one line, or null. A DSIR has no outline, so inference lists it instead of dropping it. */
+export function outlineOf(style) {
+  const [kind, width, color] = ['outline-style', 'outline-width', 'outline-color'].map((p) => style[p]);
+  if (!kind || kind === 'none' || !(Number.parseFloat(width) > 0) || /^transparent$|,\s*0\)$|\/\s*0\)$/.test(color)) return null;
+  return `${width} ${kind} ${color}, offset ${style['outline-offset'] ?? '0px'}`;
+}
+
 /** Splits one cell's elements into parts: { slot, el, index }, skipping nested components and their insides. */
-function partsOf(elements, componentSlots) {
+function partsOf(elements, componentSlots, slotOf) {
   const skip = new Set();
   const parts = [];
   elements.forEach((el, i) => {
@@ -75,6 +91,7 @@ function partParent(elements, index, partIndices) {
 export function infer({ extraction, license, source, overrides }) {
   const indexText = fs.readFileSync(path.join(extraction, 'index.json'), 'utf8');
   const index = JSON.parse(indexText);
+  const slotOf = slotNamer(index.root);
   const cells = index.cells.map((c) => ({ ...c, data: JSON.parse(fs.readFileSync(path.join(extraction, c.file), 'utf8')) }));
   const componentSlots = new Set(cells.map((c) => slotOf(c.data.elements[0])));
 
@@ -82,7 +99,7 @@ export function infer({ extraction, license, source, overrides }) {
   const inPlay = new Map();
   for (const cell of cells) {
     const els = cell.data.elements;
-    for (const part of partsOf(els, componentSlots).parts) {
+    for (const part of partsOf(els, componentSlots, slotOf).parts) {
       const slot = inPlay.get(part.slot) ?? { root: new Set(), icon: new Set() };
       // (An empty shadow list is only ever written where a shadow is in play, so it does not put the key in play.)
       Object.entries(valuesOf(part.el, literalColor).values).forEach(([k, v]) => { if (!(k === 'shadow' && v.length === 0)) slot.root.add(k); });
@@ -106,7 +123,7 @@ export function infer({ extraction, license, source, overrides }) {
   let fontFamily = null;
   for (const cell of cells) {
     const els = cell.data.elements;
-    const { parts } = partsOf(els, componentSlots);
+    const { parts } = partsOf(els, componentSlots, slotOf);
     const partIndices = new Set(parts.map((p) => p.index));
     const rootSlot = parts[0].slot;
     for (const part of parts) {
@@ -127,7 +144,7 @@ export function infer({ extraction, license, source, overrides }) {
       const o = observed.get(part.slot);
       o.roles.set(part.el.role, (o.roles.get(part.el.role) ?? 0) + 1);
       if (part.slot === rootSlot) { o.isRoot = true; o.story ??= cell.story; }
-      o.obs.push({ when, values, tokenized, literals, icon, iconLiterals: iconMeasured?.literals, children: childSlots });
+      o.obs.push({ when, values, tokenized, literals, outline: outlineOf(part.el.style), icon, iconLiterals: iconMeasured?.literals, children: childSlots });
       for (const [name, value] of Object.entries(part.el.vars)) {
         if (name === '--radius') radiusBase ??= value;
         if (value) seeToken(name.slice(2), cell.theme ?? 'light', value);
@@ -200,6 +217,12 @@ export function infer({ extraction, license, source, overrides }) {
         const cat = COLOR_KEYS.includes(k) ? 'colour' : k === 'radius' ? 'radius' : SPACING_KEYS.includes(k) ? 'spacing' : null;
         if (cat) { share[cat][1]++; if (t) share[cat][0]++; }
       }
+    }
+
+    const outlined = o.obs.filter((x) => x.outline);
+    if (outlined.length) {
+      const states = [...new Set(outlined.map((x) => x.when.state))].sort().join(', ');
+      unsupported.push({ what: `outline in ${outlined.length} of ${o.obs.length} cells (${states})`, why: `a DSIR has no outline, so Flutter draws none; e.g. ${outlined[0].outline}` });
     }
 
     // Cascade order: fewer conditions first; within a key, mining order. Merge rules with identical conditions.

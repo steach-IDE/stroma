@@ -13,7 +13,7 @@ enum ButtonColor { primary, secondary, error, warning, info, success }
 
 enum ButtonSize { small, medium, large }
 
-/// `Button` (data-slot="MuiButtonBase-root") from the shadcn registry.
+/// `Button` (data-slot="MuiButton-root").
 class Button extends StatelessWidget {
   const Button({
     super.key,
