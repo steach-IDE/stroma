@@ -47,29 +47,37 @@ async function ensureChromium(out) {
   }
 }
 
-export async function run({ cwd, args, out }) {
-  const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
-  const cfg = readConfig(findConfig(cwd, opt('config')));
+/** Renders the configured Storybook build into .stroma/extract. */
+export async function extractCache(cfg, out, rootFlag) {
   const source = sourceOf(cfg);
-  // Overrides are read before the slow part, so a broken file fails at once.
-  const overrides = overrideFiles(cfg).map((file) => {
-    const text = fs.readFileSync(file, 'utf8');
-    const name = path.relative(cfg.dir, file).split(path.sep).join('/');
-    try { return { name, text, value: JSON.parse(text) }; } catch (e) { throw new Error(`${name} is not valid JSON: ${e.message}`); }
-  });
   if (!fs.existsSync(new URL('../../dist/lib', import.meta.url))) throw new Error('the extractor is not built: run `pnpm run build` in packages/cli');
-  const [{ extract }, { infer }, { applyOverrides }, { validate }] = await Promise.all(
-    ['extractor/src/extract.mjs', 'infer/src/infer.mjs', 'infer/src/overrides.mjs', 'dsir/src/validate.mjs'].map(lib));
+  const { extract } = await lib('extractor/src/extract.mjs');
   await ensureChromium(out);
 
   // .stroma/ is Stroma's own cache: the last extraction is replaced, and only once the new one is complete.
   const extraction = path.join(cfg.dir, '.stroma', 'extract');
   const fresh = `${extraction}.new`;
   fs.rmSync(fresh, { recursive: true, force: true });
-  const root = opt('root') ?? source.root;
-  const { stories, cells, gaps } = await extract({ storybook: source.build, out: fresh, root });
+  const root = rootFlag ?? source.root;
+  const result = await extract({ storybook: source.build, out: fresh, root });
   fs.rmSync(extraction, { recursive: true, force: true });
   fs.renameSync(fresh, extraction);
+  return { ...result, source, root, extraction };
+}
+
+export async function run({ cwd, args, out }) {
+  const opt = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
+  const cfg = readConfig(findConfig(cwd, opt('config')));
+  sourceOf(cfg);
+  // Overrides are read before the slow part, so a broken file fails at once.
+  const overrides = overrideFiles(cfg).map((file) => {
+    const text = fs.readFileSync(file, 'utf8');
+    const name = path.relative(cfg.dir, file).split(path.sep).join('/');
+    try { return { name, text, value: JSON.parse(text) }; } catch (e) { throw new Error(`${name} is not valid JSON: ${e.message}`); }
+  });
+  const { stories, cells, gaps, source, root, extraction } = await extractCache(cfg, out, opt('root'));
+  const [{ infer }, { applyOverrides }, { validate }] = await Promise.all(
+    ['infer/src/infer.mjs', 'infer/src/overrides.mjs', 'dsir/src/validate.mjs'].map(lib));
 
   let { dsir, report } = infer({ extraction, license: source.license, source: 'local Storybook build' });
   for (const o of overrides) {

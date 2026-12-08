@@ -3,7 +3,7 @@
 ## Current state
 
 - **Last updated:** 2026-12-08
-- **Active feature:** none. Phase 1 is done: `feat-009` (issue #35) wrote the verdict, go. Phase 2 is planned (issue #37); `feat-019` (the CSS-in-JS probe, issue #39) and `feat-021` (variant-dependent colours as literals, issue #41) are done: the Material UI Button passes the oracle (432/432). `feat-016` (coverage report, issue #43) is done. Next: `feat-018` (overrides) and `feat-017` (pixel oracle), `feat-022` (fonts that did not load), then `feat-010` (the CLI); `feat-020` (layout values) beside them. `feat-010` (the CLI) is in progress: `init`, `emit` and `emit --check` run on Node alone (issue #54); `extract` runs too (issue #56); `review`, `verify` and `update` are next.
+- **Active feature:** none. Phase 1 is done: `feat-009` (issue #35) wrote the verdict, go. Phase 2 is planned (issue #37); `feat-019` (the CSS-in-JS probe, issue #39) and `feat-021` (variant-dependent colours as literals, issue #41) are done: the Material UI Button passes the oracle (432/432). `feat-016` (coverage report, issue #43) is done. Next: `feat-018` (overrides) and `feat-017` (pixel oracle), `feat-022` (fonts that did not load), then `feat-010` (the CLI); `feat-020` (layout values) beside them. `feat-010` (the CLI) is in progress: `init`, `emit` and `emit --check` run on Node alone (issue #54); `extract` (issue #56) and `verify` (issue #58) run too; `review` and `update` are next.
 - **Code:** `packages/dsir`, `emitter-flutter`, `enricher-shadcn`, `oracle`, `adapter-scrib`, and `examples/shadcn-neutral`.
 
 ## Done
@@ -33,11 +33,12 @@ Nothing.
 
 ## Next
 
-1. `feat-010`: `stroma verify` (Flutter goldens, the pixel comparison, `scorecard.md`), then `review` and `update`; extracting a hosted URL; publishing.
+1. `feat-010`: `stroma review` and `update`; compare shadcn's Card in `verify` (today 7 components are "not verified"); extracting a hosted URL; publishing.
 2. `feat-024` (stacked inset rings and outlines) and `feat-020` (layout values).
 3. The shadcn and Carbon `inferred` DSIRs carry an older `source.hash`: tokens and components are unchanged.
 4. Inference writes a text-hugging width (`w-fit`, shadcn's Badge) as a measured `w`, so it differs by platform (54.6094 on macOS, 54 on Linux, found by #57's CI). Such a width should not be a rule (`feat-020`).
-5. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
+5. Material UI text colour fails 66 cells on macOS renders and 42 on Linux (`verify`, #58).
+6. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
 
 ## Blockers and risks
 
@@ -100,6 +101,7 @@ Nothing.
 | 2026-11-26 | The oracle compares text colour (gated at dE 5) and SSIM (reported) against Chrome's own image of each cell, saved by the extractor; no Chrome reference sheet per design system | The Carbon and Material UI oracles only compared Flutter with the numbers the rules were mined from | A reference sheet per system |
 | 2026-11-27 | The CLI runs the emitter compiled to JavaScript (`dart compile js`, built once) and its tests compare it with the committed packages the native Dart emitter wrote | `docs/usage.md` promises Node alone; byte-identity is what lets the npm and Dart paths produce the same output | Shelling out to `dart`; a second emitter in JavaScript |
 | 2026-12-08 | `stroma extract` ships the extractor, inference and DSIR packages by copying them into the CLI's `dist/lib` at build | No second copy of the code and no change to the packages | Publishing four packages; bundling |
+| 2026-12-08 | `verify` compares renders the oracle test saves in `build/`, with a fresh extraction | Works off Linux, never touches goldens, no stale cache | Reading committed goldens; `--update-goldens` |
 | 2026-11-26 | Same working rules as Aegil and Scrib: issue first, issue-named branches, one-line commits, no agent attribution | The three repositories should work alike | — |
 
 ## Files modified
@@ -113,6 +115,7 @@ All files in the repository were created on 2026-11-26.
 | Harness | `./init.sh` | Green: 12 features, `packages/dsir` 10/10 tests |
 | Oracle (spike parity) | `pnpm run reference` (enricher-shadcn), then `pnpm run compare` (oracle) | 426/426 cells, 36/36 tokens |
 | CLI extract (#56) | `pnpm run test` (packages/cli) | 9/9 pass |
+| CLI verify (#58) | `node --test test/verify.test.mjs` (packages/cli) | 3/3 pass, Carbon 780/780 |
 | DSIR fixture | `node packages/dsir/bin/validate.mjs packages/dsir/fixtures/shadcn/shadcn.dsir.json` | `valid DSIR 0.2.0`, exit 0 |
 
 ## Notes for the next session
