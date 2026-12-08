@@ -32,8 +32,9 @@ const index = readJson(path.join(extraction, 'index.json'));
 const slotOf = slotNamer(index.root);
 const flutterDir = path.join(pkg, 'build', 'oracle', 'flutter');
 
-/** Text colour tolerance, dE2000. */
+/** Text and border colour tolerances, dE2000: thin strokes antialias, so wider than for a flat fill. */
 const TEXT_DE = 5;
+const BORDER_DE = 5;
 const px = (v) => (typeof v === 'string' && v.endsWith('px') ? Number.parseFloat(v) : null);
 const components = Object.fromEntries(dsir.components.map((c) => [c.slot, c]));
 const usesInteractive = (c) => c.rules.some((r) => r.when.interactive);
@@ -127,6 +128,13 @@ for (const cell of index.cells) {
   const fbg = sample(fp, (f.box.x + 3) * S, (f.box.y + f.box.h / 2) * S);
   const de = deltaE(expectedBg, fbg);
   checks.background = { chrome: hex(expectedBg), flutter: hex(fbg), diff: de, pass: de < LIMITS.deltaE };
+  // The border, read at the middle of the top edge. A box that is all corner there (a circle) has none to read.
+  if (px(root.style['border-top-width']) >= 1 && root.style['border-top-color']) {
+    const expected = composite(root.style['border-top-color'], expectedBg, Number(root.style.opacity ?? 1));
+    const got = sample(fp, (f.box.x + f.box.w / 2) * S - 1, f.box.y * S);
+    const db = deltaE(expected, got);
+    checks.borderColor = { chrome: hex(expected), flutter: hex(got), diff: db, pass: db < BORDER_DE };
+  }
   if (cell.state === 'rest') {
     // Chrome clamps a radius to half the shorter side; the pixel measurement sees the clamped corner.
     const r = px(root.style['border-top-left-radius']);

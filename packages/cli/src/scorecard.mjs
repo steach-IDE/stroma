@@ -18,7 +18,7 @@ export function scorecard({ dsir, summary, skipped, overrides = [] }) {
   const text = [
     '# Scorecard', '',
     `**${ok ? 'Passed' : 'Failed'}:** ${summary.passed} of ${summary.cells} compared cells pass. Written by \`stroma verify\`; do not edit.`, '',
-    'Gates: height, padding and corner radius within 1 px, background within dE2000 2, text colour within dE2000 5. Width and SSIM are reported only. Parts drawn inside another component are gated on position, height and text colour.', '',
+    'Gates: height, padding and corner radius within 1 px, background within dE2000 2, text and border colour within dE2000 5. Width and SSIM are reported only. Parts drawn inside another component are gated on position, height and text colour.', '',
     '`partial`: every compared cell passes, but something is listed as unsupported. `not verified`: no cell was compared.', '',
     ...table(['Component', 'Status', 'Cells passing', 'Mean SSIM'], components),
     ...(failures.length ? ['## Failed gates', '', ...table(['Component', 'Check', 'Cells', 'Worst'], failures)] : []),

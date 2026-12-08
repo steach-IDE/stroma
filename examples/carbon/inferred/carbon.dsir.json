@@ -4,7 +4,7 @@
     "kind": "storybook",
     "url": "local Storybook build",
     "license": "Apache-2.0",
-    "hash": "sha256:7732fd5bb32479175ee34d10f396b6bfcee0f3fa4b43cafa21d2f5449559f541"
+    "hash": "sha256:5636a6b8964c8266d6b2b674989e94a7863c50fd5315d53e0671c161aeecccc8"
   },
   "tokens": {
     "color": {

@@ -172,3 +172,11 @@ test('the class the root selector names is the part, whatever class comes first'
   assert.equal(slot(el('cds--btn cds--btn--primary')), 'cds--btn');
   assert.equal(slotNamer()(el('first second')), 'first');
 });
+
+test('a border set by the shorthand keeps its colour; a reset to no border records none', () => {
+  const el = (decls, width, color) => ({ style: { 'border-top-width': width, 'border-top-color': color }, rules: [{ decls }] });
+  const of = (e) => valuesOf(e, literalColor).values;
+  assert.deepEqual(of(el([['border', '1px solid #228be6']], '1px', 'rgb(34, 139, 230)')).borderColor, { hex: '#228be6', alpha: 1 });
+  assert.deepEqual(of(el([['border', 'var(--bd)']], '1px', 'rgb(34, 139, 230)')).borderColor, { hex: '#228be6', alpha: 1 });
+  assert.equal(of(el([['border', '0']], '0px', 'rgb(0, 0, 0)')).borderColor, undefined);
+});
