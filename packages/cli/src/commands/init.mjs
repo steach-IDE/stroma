@@ -1,4 +1,4 @@
-// stroma init: write stroma.config.json. Flags (or prompts on a terminal): --storybook <url|build dir> --name <dart package> [--path <dir>] [--dsir <file>] [--force]
+// stroma init: write stroma.config.json. Flags (or prompts on a terminal): --storybook <url|build dir> --name <dart package> [--license <SPDX id>] [--path <dir>] [--dsir <file>] [--force]
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
@@ -15,11 +15,11 @@ export async function run({ cwd, args, out, err }) {
     name ||= await rl.question('Flutter package name (for example acme_ui): ');
     rl.close();
   }
-  if (!storybook || !name) { err('usage: stroma init --storybook <url or build folder> --name <package name> [--path <dir>] [--dsir <file>] [--force]'); return 2; }
+  if (!storybook || !name) { err('usage: stroma init --storybook <url or build folder> --name <package name> [--license <SPDX id>] [--path <dir>] [--dsir <file>] [--force]'); return 2; }
   if (!/^[a-z][a-z0-9_]*$/.test(name)) { err(`"${name}" is not a Dart package name (lower case, digits, underscores)`); return 2; }
   const isUrl = /^https?:\/\//.test(storybook);
   const config = {
-    source: isUrl ? { storybook } : { storybookBuild: storybook },
+    source: { ...(isUrl ? { storybook } : { storybookBuild: storybook }), ...(opt('license') ? { license: opt('license') } : {}) },
     package: { name, path: opt('path') ?? path.join('packages', name) },
     ...(opt('dsir') ? { dsir: opt('dsir') } : {}),
     handWritten: [],

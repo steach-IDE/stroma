@@ -24,4 +24,10 @@ if (compile.error || compile.status !== 0) {
 for (const extra of ['emit.js.deps', 'emit.js.map']) fs.rmSync(path.join(dist, extra), { force: true });
 fs.rmSync(path.join(dist, 'templates'), { recursive: true, force: true });
 fs.cpSync(path.join(emitter, 'templates', 'package'), path.join(dist, 'templates'), { recursive: true, filter: (src) => !path.basename(src).startsWith('.') });
-console.log(`stroma build: dist/emit.js (${Math.round(fs.statSync(path.join(dist, 'emit.js')).size / 1024)} KB) and dist/templates`);
+// `extract` runs the repository's own packages: copied with their layout, so their relative imports still hold.
+const lib = path.join(dist, 'lib');
+fs.rmSync(lib, { recursive: true, force: true });
+for (const part of ['extractor/src', 'infer/src', 'dsir/src', 'dsir/schema', 'enricher-shadcn/oklch.mjs']) {
+  fs.cpSync(path.join(root, '..', part), path.join(lib, part), { recursive: true });
+}
+console.log(`stroma build: dist/emit.js (${Math.round(fs.statSync(path.join(dist, 'emit.js')).size / 1024)} KB), dist/templates and dist/lib`);

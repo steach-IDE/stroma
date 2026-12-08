@@ -81,7 +81,7 @@ test('init writes a config that emit reads, and refuses to overwrite or to accep
 });
 
 test('the commands that are not built yet say so and exit non-zero; an unknown one does too', () => {
-  for (const command of ['extract', 'review', 'verify', 'update']) {
+  for (const command of ['review', 'verify', 'update']) {
     const run = stroma(tmp(), command);
     assert.equal(run.status, 2, command);
     assert.match(run.stderr, /not in this version/);

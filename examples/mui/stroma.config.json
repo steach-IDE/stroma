@@ -1,6 +1,7 @@
 {
-  "source": { "storybookBuild": "storybook/storybook-static" },
+  "source": { "storybookBuild": "storybook/storybook-static", "license": "MIT", "root": ".MuiButton-root" },
   "package": { "name": "mui_ui", "path": "packages/mui_ui", "fonts": false },
   "dsir": "inferred/mui.dsir.json",
+  "overrides": "overrides.json",
   "handWritten": []
 }
