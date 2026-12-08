@@ -30,7 +30,6 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const dsir = readJson(dsirPath);
 const index = readJson(path.join(extraction, 'index.json'));
 const flutterDir = path.join(pkg, 'build', 'oracle', 'flutter');
-const goldenDir = path.join(pkg, 'test', 'goldens');
 
 /** Text colour tolerance, dE2000. */
 const TEXT_DE = 5;
@@ -57,7 +56,7 @@ function composite(css, under, opacity = 1) {
 const sheetOf = Object.fromEntries(readJson(path.join(pkg, 'test', 'oracle', 'cells.json')).map((c) => [c.id, `${c.sheet}.${c.mode}`]));
 const nodeOf = Object.fromEntries(readJson(path.join(pkg, 'test', 'oracle', 'cells.json')).map((c) => [c.id, c.node]));
 const goldens = {};
-const png = (sheet) => (goldens[sheet] ??= PNG.sync.read(fs.readFileSync(path.join(goldenDir, `${sheet}.png`))));
+const png = (sheet) => (goldens[sheet] ??= PNG.sync.read(fs.readFileSync(path.join(flutterDir, `${sheet}.png`))));
 const geometry = {};
 const flutter = (sheet) => (geometry[sheet] ??= readJson(path.join(flutterDir, `${sheet}.json`)));
 
@@ -69,6 +68,7 @@ for (const cell of index.cells) {
   const root = data.elements[0];
   const slot = root.attrs['data-slot'] ?? root.attrs['data-part'] ?? root.attrs['data-scope'] ?? blockOf(root.attrs.class ?? '');
   const comp = components[slot];
+  if (!comp) { skipped.push({ id: cell.file, story: cell.story, why: 'the DSIR has no component for this story' }); continue; }
   const name = comp.name.toLowerCase(); // the DSIR's name (overrides may have renamed what inference called it)
   const values = Object.keys(comp.variants).map((axis) => cell.args[axis]);
   const id = `${name}.${[...values, cell.state].join('.')}.${cell.theme}`;

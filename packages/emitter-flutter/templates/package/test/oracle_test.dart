@@ -4,6 +4,7 @@
 // comparison against Chrome (packages/scrib_ds/oracle).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -104,7 +105,12 @@ void main() {
       // Goldens are Linux renders, the platform CI runs on. Other platforms rasterise text slightly
       // differently (1-2% of pixels, even with the same font files), so they skip the comparison but
       // still write the geometry the oracle reads. Regenerate them with the update-goldens workflow.
-      if (Platform.isLinux) {
+      // `stroma verify` compares these renders with the browser; golden regression stays with `flutter test`.
+      final png = (await tester.runAsync(() => image.toByteData(format: ImageByteFormat.png)))!;
+      File('build/oracle/flutter/${entry.key}.png')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(Uint8List.sublistView(png));
+      if (Platform.isLinux && !const bool.fromEnvironment('STROMA_VERIFY')) {
         await expectLater(image, matchesGoldenFile('goldens/${entry.key}.png'));
       }
 

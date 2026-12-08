@@ -30,6 +30,8 @@ Where there is no Chrome reference sheet (Carbon), `compare-extraction.mjs` read
 node compare-extraction.mjs --extraction <dir> --dsir <dsir.json> --package <generated package> [--out summary.json]
 ```
 
+Flutter's pixels are the renders its test saves in `build/oracle/flutter/`, so run `flutter test` first. `stroma verify` does all of this.
+
 Same gates as above: height, padding (border plus padding, from the extraction's style) and corner radius within ±1 px, background within ΔE2000 < 2 (a transparent background is composited over the page token, as the Flutter sheet paints it). Width is reported only. Cells match by id (`btn.primary.lg.rest.white`) and mode; a component that holds two stories (Tile and ClickableTile) matches each by whether the story is interactive. A cell that fails is listed in the summary's `failures`, grouped by component and check, with its worst case; the exit code is 1.
 
 Where the extraction holds `<cell>.png` (the extractor saves one per cell), the comparator also reads **pixels**, so it no longer compares Flutter only with the numbers the rules were mined from:

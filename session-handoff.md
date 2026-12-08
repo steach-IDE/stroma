@@ -2,18 +2,18 @@
 
 ## Current objective
 
-`feat-010` (the npm CLI) is in progress: `init`, `extract`, `emit` and `emit --check` run on Node alone.
+`feat-010` (the npm CLI) is in progress: `init`, `extract`, `emit`, `emit --check` and `verify` run.
 
 ## Completed this session
 
-- Merged PR #55 (issue #54: `init` and `emit`).
-- Issue #56, branch `feat/56-cli-extract`: `stroma extract`.
+- Merged PR #55 (issue #54: `init`, `emit`) and PR #57 (issue #56: `extract`).
+- Issue #58, branch `feat/58-cli-verify`: `stroma verify` and `scorecard.md`.
 
 ## Verification evidence
 
 | Check | Command | Result |
 | --- | --- | --- |
-| CLI | `pnpm run test` in `packages/cli` | 9/9 pass |
+| Verify | `node --test test/verify.test.mjs` in `packages/cli` | 3/3 pass |
 | Baseline | `./init.sh` | green |
 
 ## Blockers
@@ -26,4 +26,4 @@ None.
 
 ## Recommended next step
 
-Check whether #56's pull request is merged. Then `stroma verify`: Flutter goldens, the pixel comparison against `.stroma/extract`, `scorecard.md`. Open the issue first; run `.github/scripts/work-gate.sh` before pushing.
+Check #58's pull request. Then `stroma review` (a local report of the DSIR and its unsupported items). Open the issue first; run `.github/scripts/work-gate.sh` before pushing.

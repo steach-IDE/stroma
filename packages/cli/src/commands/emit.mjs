@@ -5,7 +5,7 @@ import { findConfig, readConfig } from '../config.mjs';
 import { emit } from '../emitter.mjs';
 
 // What the emitter does not own: fonts, the goldens `flutter test` writes, tool output, dotfiles, the lock file.
-const NOT_EMITTED = /^(fonts|build|\.dart_tool|test\/goldens)\//;
+const NOT_EMITTED = /^(fonts|build|\.dart_tool|test\/goldens|test\/failures)\//;
 const walk = (dir, base = dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory()
   ? walk(path.join(dir, e.name), base)
   : [path.relative(base, path.join(dir, e.name)).split(path.sep).join('/')])) : []);

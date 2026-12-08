@@ -8,6 +8,7 @@ node bin/stroma.mjs init --storybook <build folder> --name acme_ui --license MIT
 node bin/stroma.mjs extract        # renders the build, writes design-system/acme_ui.dsir.json and dsir.lock
 node bin/stroma.mjs emit           # writes the package from design-system/acme_ui.dsir.json
 node bin/stroma.mjs emit --check   # exit 1, naming the file, if a generated file is stale
+node bin/stroma.mjs verify         # needs Flutter: compares the package with the browser, writes scorecard.md
 ```
 
 (Published as `@steach/stroma` it is `npx @steach/stroma <command>`; it is not published yet.)
@@ -20,7 +21,8 @@ node bin/stroma.mjs emit --check   # exit 1, naming the file, if a generated fil
 | `extract` | Renders every story of a local `storybook build`, writes the DSIR and `dsir.lock`, prints coverage gaps and blocked requests. Downloads Chromium on first run. `--root <selector>` for a system that marks no parts. The raw cells stay in `.stroma/extract` (gitignore it) |
 | `emit` | Writes the Flutter package from the DSIR; removes files the emitter no longer writes; says which font files the package needs |
 | `emit --check` | Exits 1 naming each stale file (edited, missing, or no longer emitted); the guard for a pull request |
-| `review`, `verify`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
+| `verify` | Checks the package is up to date and has its fonts, extracts the Storybook again, renders the package with Flutter and compares. Writes `scorecard.md` next to the DSIR; exits 1 if a gate fails or nothing was compared. A component with no compared cell is "not verified" (it does not fail the run). Leaves the DSIR and goldens alone. Renders differ by platform: treat Linux as the reference |
+| `review`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
 
 ## `stroma.config.json`
 
