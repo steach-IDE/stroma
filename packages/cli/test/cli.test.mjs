@@ -89,7 +89,13 @@ test('a DSIR the emitter cannot print, and a DSIR that is not there, fail with t
   fs.writeFileSync(file, JSON.stringify(dsir));
   const bad = stroma(dir, 'emit');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /no Flutter mapping/);
+  assert.match(bad.stderr, /unknown key "mixBlendMode"/);
+  const noAlpha = JSON.parse(fs.readFileSync(path.join(repo, 'examples/carbon/inferred/carbon.dsir.json'), 'utf8'));
+  noAlpha.components[0].rules[0].set.bg = { token: 'cds-background' };
+  fs.writeFileSync(file, JSON.stringify(noAlpha));
+  const invalid = stroma(dir, 'emit');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /is not a valid DSIR:\n\s+\/components\/0\/rules\/0\/set\/bg/);
   fs.rmSync(file);
   const missing = stroma(dir, 'emit');
   assert.equal(missing.status, 1);

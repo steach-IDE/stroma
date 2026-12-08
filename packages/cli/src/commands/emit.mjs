@@ -20,12 +20,15 @@ function ownedBy(packageDir) {
   return owned;
 }
 
-export function run({ cwd, args, out, err }) {
+export async function run({ cwd, args, out, err }) {
   const check = args.includes('--check');
   const i = args.indexOf('--config');
   const cfg = readConfig(findConfig(cwd, i >= 0 ? args[i + 1] : undefined));
   if (!fs.existsSync(cfg.dsirFile)) throw new Error(`the DSIR ${path.relative(cwd, cfg.dsirFile)} does not exist (run \`stroma extract\`, or set "dsir" in ${path.basename(cfg.file)})`);
   const dsir = JSON.parse(fs.readFileSync(cfg.dsirFile, 'utf8'));
+  const { validate } = await import(new URL('../../dist/lib/dsir/src/validate.mjs', import.meta.url));
+  const errors = validate(dsir);
+  if (errors.length) throw new Error(`${path.relative(cwd, cfg.dsirFile)} is not a valid DSIR:\n${errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')}`);
   const mapping = cfg.mappingFile ? JSON.parse(fs.readFileSync(cfg.mappingFile, 'utf8')) : null;
   const { files, fonts } = emit({ dsir, mapping, packageName: cfg.packageName, withFonts: cfg.withFonts });
 

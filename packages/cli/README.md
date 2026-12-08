@@ -49,4 +49,5 @@ Paths are relative to the config file. `dsir` defaults to `design-system/<packag
 | `the DSIR … does not exist` | `extract` has not run | Run it, put the DSIR at the path the message names, or set `"dsir"` |
 | `needs "source.license"` | The licence is missing, unknown or forbids derivatives | Set the SPDX id, if you may convert this system |
 | `a hosted Storybook URL is not supported yet` | `extract` reads a folder | `storybook build`, then set `source.storybookBuild` |
+| `… is not a valid DSIR` | The file does not match the format (`packages/dsir`) | Fix the paths it lists, or run `extract` again |
 | `DSIR style key "…" has no Flutter mapping` | The DSIR holds a style the emitter cannot print | Teach the emitter the key (see `packages/emitter-flutter`) |
