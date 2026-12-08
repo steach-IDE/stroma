@@ -34,6 +34,8 @@ Flutter's pixels are the renders its test saves in `build/oracle/flutter/`, so r
 
 Same gates as above: height, padding (border plus padding, from the extraction's style) and corner radius within ±1 px, background within ΔE2000 < 2 (a transparent background is composited over the page token, as the Flutter sheet paints it). Width is reported only. Cells match by id (`btn.primary.lg.rest.white`) and mode; a component that holds two stories (Tile and ClickableTile) matches each by whether the story is interactive. A cell that fails is listed in the summary's `failures`, grouped by component and check, with its worst case; the exit code is 1.
 
+**Compound components** (shadcn's Card) have no variant args to name a cell, so a story is matched to the cell with the same tree of components and texts. Each part the DSIR's anatomy names is then compared on its own: left, top and height within 1 px and, where it has text of its own, text colour within ΔE 5. Width is reported only; **a part's background and border are not compared**. The examples themselves are hand-written in the emitter.
+
 Where the extraction holds `<cell>.png` (the extractor saves one per cell), the comparator also reads **pixels**, so it no longer compares Flutter only with the numbers the rules were mined from:
 
 | Check | How | |

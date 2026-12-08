@@ -21,7 +21,7 @@ node bin/stroma.mjs verify         # needs Flutter: compares the package with th
 | `extract` | Renders every story of a local `storybook build`, writes the DSIR and `dsir.lock`, prints coverage gaps and blocked requests. Downloads Chromium on first run. `--root <selector>` for a system that marks no parts. The raw cells stay in `.stroma/extract` (gitignore it) |
 | `emit` | Writes the Flutter package from the DSIR; removes files the emitter no longer writes; says which font files the package needs |
 | `emit --check` | Exits 1 naming each stale file (edited, missing, or no longer emitted); the guard for a pull request |
-| `verify` | Checks the package is up to date and has its fonts, extracts the Storybook again, renders the package with Flutter and compares. Writes `scorecard.md` next to the DSIR; exits 1 if a gate fails or nothing was compared. A component with no compared cell is "not verified" (it does not fail the run). Leaves the DSIR and goldens alone. Renders differ by platform: treat Linux as the reference |
+| `verify` | Checks the package is up to date and has its fonts, extracts the Storybook again, renders the package with Flutter and compares. Writes `scorecard.md` next to the DSIR; exits 1 if a gate fails or nothing was compared. A component with no compared cell is "not verified" (it does not fail the run). Parts of a compound component are gated on position, height and text colour only. Leaves the DSIR and goldens alone. Renders differ by platform: treat Linux as the reference |
 | `review`, `update` | **Not in this version**: they exit 2 saying so (`feat-010`, later slices) |
 
 ## `stroma.config.json`

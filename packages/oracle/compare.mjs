@@ -30,11 +30,11 @@ function compareCell(id, c, f, chromePng, flutterPng, state) {
   add('width', c.box.w, f.box.w, LIMITS.px, false); // text advance differs between engines: informational
   if (isCard) {
     // Measured from the first part: the title, or the content of a content-only card.
-    const [cf, ff] = [c.title ?? c.content, f.title ?? f.content];
+    const [cf, ff] = [c.title ?? c.content, f.CardTitle ?? f.CardContent];
     add('padLeft', cf.x - c.box.x, ff.x - f.box.x, LIMITS.px);
     add('padTop', cf.y - c.box.y, ff.y - f.box.y, LIMITS.px);
-    if (c.title) add('titleHeight', c.title.h, f.title.h, LIMITS.px);
-    add('contentTop', c.content.y - c.box.y, f.content.y - f.box.y, LIMITS.px, false);
+    if (c.title) add('titleHeight', c.title.h, f.CardTitle.h, LIMITS.px);
+    add('contentTop', c.content.y - c.box.y, f.CardContent.y - f.box.y, LIMITS.px, false);
   } else {
     const ci = c.text ?? c.icon;
     const fi = f.text ?? f.icon;
@@ -48,7 +48,7 @@ function compareCell(id, c, f, chromePng, flutterPng, state) {
   const bgDe = deltaE(cbg, fbg);
   checks.background = { chrome: hex(cbg), flutter: hex(fbg), diff: bgDe, pass: bgDe < LIMITS.deltaE };
   const ct = c.text ?? c.title;
-  const ft = f.text ?? f.title;
+  const ft = f.text ?? f.CardTitle;
   if (ct && ft) {
     const cg = glyph(chromePng, ct, cbg);
     const fg = glyph(flutterPng, ft, fbg);

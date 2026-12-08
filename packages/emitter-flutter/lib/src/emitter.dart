@@ -854,7 +854,12 @@ List<Map<String, dynamic>> oracleCells(List<Map<String, dynamic>> components, Li
       'action': [
         {
           ...header,
-          'action': {'type': 'Button', 'variant': 'outline', 'size': 'sm', 'text': 'Edit'},
+          'action': {
+            'type': 'CardAction',
+            'children': [
+              {'type': 'Button', 'variant': 'outline', 'size': 'sm', 'text': 'Edit'},
+            ],
+          },
         },
         {'type': 'CardContent', 'text': 'Card content.'},
       ],
@@ -876,6 +881,12 @@ List<Map<String, dynamic>> oracleCells(List<Map<String, dynamic>> components, Li
   return cells;
 }
 
+/// The slots drawn inside another component, from every component's anatomy.
+Set<Object?> _inside(List<Map<String, dynamic>> components) => {
+  for (final c in components)
+    for (final child in ((c['anatomy'] as Map?)?['children'] as List? ?? const [])) child,
+};
+
 /// The most cells one oracle sheet (3200 logical px tall) holds, with room to spare for taller components.
 const _cellsPerSheet = 200;
 
@@ -884,10 +895,7 @@ List<Map<String, dynamic>> _genericCells(
   List<Map<String, dynamic>> components,
   List<String> modes,
 ) {
-  final inside = {
-    for (final c in components)
-      for (final child in ((c['anatomy'] as Map?)?['children'] as List? ?? const [])) child,
-  };
+  final inside = _inside(components);
   final cells = <Map<String, dynamic>>[];
   for (final mode in modes) {
     for (final c in components) {
@@ -936,7 +944,7 @@ List<Map<String, dynamic>> _genericCells(
 /// test/oracle/build_node.dart: turns a cell's node (type, variant values, text, children) into the
 /// component's widget, from the DSIR's slots and variant axes.
 String _buildNode(List<Map<String, dynamic>> components, String packageName) {
-  final names = components.map((c) => c['name'] as String).toSet();
+  final inside = _inside(components);
   final b = StringBuffer()
     ..writeln('// Generated from the DSIR. Do not edit.')
     ..writeln('// ignore_for_file: sort_child_properties_last')
@@ -974,12 +982,12 @@ String _buildNode(List<Map<String, dynamic>> components, String packageName) {
     ..writeln("  return values.byName(RegExp(r'^\\d').hasMatch(name) ? 'v\$name' : name);")
     ..writeln('}')
     ..writeln()
-    ..writeln("/// Widgets whose geometry the oracle reads by name (a card's title and content).")
+    ..writeln("/// The parts (components drawn inside another) whose geometry the oracle reads by name.")
     ..writeln('const oracleParts = <String, Type>{')
     ..writeln(
       [
-        if (names.contains('CardTitle')) "  'title': CardTitle,",
-        if (names.contains('CardContent')) "  'content': CardContent,",
+        for (final c in components)
+          if (inside.contains(c['slot'])) "  '${c['name']}': ${c['name']},",
       ].join('\n'),
     )
     ..writeln('};')
@@ -1005,7 +1013,7 @@ String _buildNode(List<Map<String, dynamic>> components, String packageName) {
       for (final axis in _variants(c).keys)
         "$axis: _enumByName(${_enumName(c, axis)}.values, n['$axis'] as String),",
       if (slots.contains('icon')) "icon: n['icon'] == true ? const OracleIcon() : null,",
-      if (slots.contains('child')) 'child: text == null ? null : Text(text),',
+      if (slots.contains('child')) 'child: text == null ? kids().firstOrNull : Text(text),',
       if (slots.contains('children')) 'children: text == null ? kids() : [Text(text)],',
       if (parts.isNotEmpty) '${parts.single.$1}: action == null ? null : buildNode(action.cast()),',
       if (interactive) 'statesController: states,',
