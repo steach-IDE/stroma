@@ -120,6 +120,8 @@ List<(String, int)> fontFiles(Map<String, dynamic> dsir) {
       if (w is int) weights.add(w);
     }
   }
+  // A CSS system font keyword has no file to ship: the platform's own font draws the text.
+  if (_systemFamilies.contains(_fontFamily(dsir))) return [];
   final family = _fontFamily(dsir).replaceAll(' ', '');
   return [
     for (final w in weights.toList()..sort())
@@ -131,6 +133,11 @@ List<(String, int)> fontFiles(Map<String, dynamic> dsir) {
         ),
   ];
 }
+
+const _systemFamilies = {
+  '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', //
+  'sans-serif', 'serif', 'monospace',
+};
 
 String _pubspec(String name, Map<String, dynamic> dsir, bool withFonts) {
   final fonts = fontFiles(dsir)
@@ -157,7 +164,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
-${withFonts ? '''
+${withFonts && fonts.isNotEmpty ? '''
 flutter:
   fonts:
     - family: ${_fontFamily(dsir)}
