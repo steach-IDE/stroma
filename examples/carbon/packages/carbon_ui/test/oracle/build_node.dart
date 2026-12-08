@@ -30,7 +30,7 @@ T _enumByName<T extends Enum>(List<T> values, String option) {
   return values.byName(RegExp(r'^\d').hasMatch(name) ? 'v$name' : name);
 }
 
-/// Widgets whose geometry the oracle reads by name (a card's title and content).
+/// The parts (components drawn inside another) whose geometry the oracle reads by name.
 const oracleParts = <String, Type>{};
 
 Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool disabled = false}) {
@@ -55,7 +55,7 @@ Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool d
       );
     case 'Tile':
       return Tile(
-        child: text == null ? null : Text(text),
+        child: text == null ? kids().firstOrNull : Text(text),
         statesController: states,
         onPressed: n['interactive'] == true ? () {} : null,
       );

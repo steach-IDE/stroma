@@ -33,12 +33,13 @@ Nothing.
 
 ## Next
 
-1. `feat-010`: `stroma review` and `update`; compare shadcn's Card in `verify` (today 7 components are "not verified"); extracting a hosted URL; publishing.
+1. `feat-010`: `stroma review` and `update`; decide whether "not verified" should fail `verify` (all three examples now compare every component, #60); extracting a hosted URL; publishing.
 2. `feat-024` (stacked inset rings and outlines) and `feat-020` (layout values).
 3. The shadcn and Carbon `inferred` DSIRs carry an older `source.hash`: tokens and components are unchanged.
 4. Inference writes a text-hugging width (`w-fit`, shadcn's Badge) as a measured `w`, so it differs by platform (54.6094 on macOS, 54 on Linux, found by #57's CI). Such a width should not be a rule (`feat-020`).
 5. Material UI text colour fails 66 cells on macOS renders and 42 on Linux (`verify`, #58).
-6. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
+6. `stroma emit` does not validate the DSIR: an invalid one (a colour with no `alpha`) crashes with an unreadable `TypeError` (found in #60).
+7. Later, not blocking: reserve the names (npm organisation `steach` for `@steach/stroma`; `stroma` on pub.dev). Deferred by the maintainer on 2026-11-26.
 
 ## Blockers and risks
 
@@ -116,6 +117,7 @@ All files in the repository were created on 2026-11-26.
 | Oracle (spike parity) | `pnpm run reference` (enricher-shadcn), then `pnpm run compare` (oracle) | 426/426 cells, 36/36 tokens |
 | CLI extract (#56) | `pnpm run test` (packages/cli) | 9/9 pass |
 | CLI verify (#58) | `node --test test/verify.test.mjs` (packages/cli) | 3/3 pass, Carbon 780/780 |
+| Card in verify (#60) | `stroma verify` (shadcn), `node --test test/verify.test.mjs` | 448/448, 4/4 |
 | DSIR fixture | `node packages/dsir/bin/validate.mjs packages/dsir/fixtures/shadcn/shadcn.dsir.json` | `valid DSIR 0.2.0`, exit 0 |
 
 ## Notes for the next session

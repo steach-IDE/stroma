@@ -30,8 +30,15 @@ T _enumByName<T extends Enum>(List<T> values, String option) {
   return values.byName(RegExp(r'^\d').hasMatch(name) ? 'v$name' : name);
 }
 
-/// Widgets whose geometry the oracle reads by name (a card's title and content).
-const oracleParts = <String, Type>{'title': CardTitle, 'content': CardContent};
+/// The parts (components drawn inside another) whose geometry the oracle reads by name.
+const oracleParts = <String, Type>{
+  'CardAction': CardAction,
+  'CardContent': CardContent,
+  'CardDescription': CardDescription,
+  'CardFooter': CardFooter,
+  'CardHeader': CardHeader,
+  'CardTitle': CardTitle,
+};
 
 Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool disabled = false}) {
   final text = n['text'] as String?;
@@ -43,7 +50,7 @@ Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool d
       return Badge(
         variant: _enumByName(BadgeVariant.values, n['variant'] as String),
         icon: n['icon'] == true ? const OracleIcon() : null,
-        child: text == null ? null : Text(text),
+        child: text == null ? kids().firstOrNull : Text(text),
         statesController: states,
         onPressed: n['interactive'] == true ? () {} : null,
       );
@@ -52,18 +59,18 @@ Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool d
         variant: _enumByName(ButtonVariant.values, n['variant'] as String),
         size: _enumByName(ButtonSize.values, n['size'] as String),
         icon: n['icon'] == true ? const OracleIcon() : null,
-        child: text == null ? null : Text(text),
+        child: text == null ? kids().firstOrNull : Text(text),
         statesController: states,
         onPressed: disabled ? null : () {},
       );
     case 'Card':
       return Card(children: text == null ? kids() : [Text(text)]);
     case 'CardAction':
-      return CardAction(child: text == null ? null : Text(text));
+      return CardAction(child: text == null ? kids().firstOrNull : Text(text));
     case 'CardContent':
-      return CardContent(child: text == null ? null : Text(text));
+      return CardContent(child: text == null ? kids().firstOrNull : Text(text));
     case 'CardDescription':
-      return CardDescription(child: text == null ? null : Text(text));
+      return CardDescription(child: text == null ? kids().firstOrNull : Text(text));
     case 'CardFooter':
       return CardFooter(children: text == null ? kids() : [Text(text)]);
     case 'CardHeader':
@@ -73,7 +80,7 @@ Widget buildNode(Map<String, dynamic> n, {WidgetStatesController? states, bool d
         action: action == null ? null : buildNode(action.cast()),
       );
     case 'CardTitle':
-      return CardTitle(child: text == null ? null : Text(text));
+      return CardTitle(child: text == null ? kids().firstOrNull : Text(text));
   }
   throw ArgumentError('unknown node ${n[r'$component'] ?? n['type']}');
 }

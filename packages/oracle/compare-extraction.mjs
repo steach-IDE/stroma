@@ -60,18 +60,31 @@ const png = (sheet) => (goldens[sheet] ??= PNG.sync.read(fs.readFileSync(path.jo
 const geometry = {};
 const flutter = (sheet) => (geometry[sheet] ??= readJson(path.join(flutterDir, `${sheet}.json`)));
 
+const slotOf = (e) => e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope'];
+// A compound story (a card) has no variant args to name its cell: it is the cell that draws the same tree of
+// components and texts, on both sides in document order.
+const treeOfNode = (n) => [[n.$component ?? n.type, n.text ?? ''], ...(n.children ?? []).flatMap(treeOfNode), ...(n.action ? treeOfNode(n.action) : [])];
+const treeOfElements = (elements) => elements.filter((e) => components[slotOf(e)]).map((e) => [components[slotOf(e)].name, e.text ?? '']);
+const compound = readJson(path.join(pkg, 'test', 'oracle', 'cells.json')).filter((c) => c.node.children);
+
 const results = [];
 const skipped = [];
 const seen = new Set();
 for (const cell of index.cells) {
   const data = readJson(path.join(extraction, cell.file));
   const root = data.elements[0];
-  const slot = root.attrs['data-slot'] ?? root.attrs['data-part'] ?? root.attrs['data-scope'] ?? blockOf(root.attrs.class ?? '');
+  const slot = slotOf(root) ?? blockOf(root.attrs.class ?? '');
   const comp = components[slot];
   if (!comp) { skipped.push({ id: cell.file, story: cell.story, why: 'the DSIR has no component for this story' }); continue; }
   const name = comp.name.toLowerCase(); // the DSIR's name (overrides may have renamed what inference called it)
   const values = Object.keys(comp.variants).map((axis) => cell.args[axis]);
-  const id = `${name}.${[...values, cell.state].join('.')}.${cell.theme}`;
+  let id = `${name}.${[...values, cell.state].join('.')}.${cell.theme}`;
+  let isCompound = false;
+  if (!sheetOf[id]) {
+    const tree = JSON.stringify(treeOfElements(data.elements));
+    const match = compound.find((c) => c.mode === cell.theme && c.state === cell.state && JSON.stringify(treeOfNode(c.node)) === tree);
+    if (match) { id = match.id; isCompound = true; }
+  }
   // One DSIR component can stand for two stories (a tile and a clickable tile): the one whose cells the
   // Flutter widget draws for this state is the one with the matching interactivity.
   if (usesInteractive(comp) && (root.role === 'link') !== (cell.state !== 'rest')) {
@@ -100,8 +113,13 @@ for (const cell of index.cells) {
   // Where the content starts: the border and the padding (Carbon's button is a 1px border plus 15px of padding).
   // An icon-only button centres its icon, so the content starts where the icon's own box does, not at the padding.
   const svgChild = data.elements.findIndex((e, i) => i > 0 && e.tag === 'svg' && e.parent === 0);
-  const inset = svgChild >= 0 && !root.text ? data.elements[svgChild].box.x - root.box.x : px(root.style['border-left-width']) + px(root.style['padding-left']);
+  const firstText = isCompound ? data.elements.find((e) => e.text) : null;
+  // Where an element's own text starts: its box, then its border and padding.
+  const textAt = (side, axis) => firstText.box[axis] - root.box[axis] + px(firstText.style[`border-${side}-width`]) + px(firstText.style[`padding-${side}`]);
+  const inset = firstText ? textAt('left', 'x')
+    : svgChild >= 0 && !root.text ? data.elements[svgChild].box.x - root.box.x : px(root.style['border-left-width']) + px(root.style['padding-left']);
   add('padLeft', inset, first ? first.x - f.box.x : null, LIMITS.px);
+  if (firstText) add('padTop', textAt('top', 'y'), first ? first.y - f.box.y : null, LIMITS.px);
 
   const under = page(cell.theme);
   const expectedBg = composite(root.style['background-color'], under, Number(root.style.opacity ?? 1));
@@ -130,7 +148,33 @@ for (const cell of index.cells) {
       checks.textColor = { chrome: hex(gc), flutter: hex(gf), diff: dt, pass: dt < TEXT_DE };
     }
   }
-  results.push({ id, story: cell.story, state: cell.state, checks, pass: Object.values(checks).every((k) => k.pass !== false) });
+  const record = (id, checks) => results.push({ id, story: cell.story, state: cell.state, checks, pass: Object.values(checks).every((k) => k.pass !== false) });
+  record(id, checks);
+  // Each part of a compound cell is compared on its own: where it is, how tall it is, and its text's colour.
+  if (!isCompound) continue;
+  for (const el of data.elements.slice(1)) {
+    const part = components[slotOf(el)]?.name;
+    const box = part && f[part];
+    if (!box) continue;
+    const pc = {};
+    const gate = (key, expected, got, gated = true) => {
+      const diff = Math.abs(expected - got);
+      pc[key] = { chrome: expected, flutter: got, diff, pass: gated ? diff <= LIMITS.px : null };
+    };
+    gate('left', el.box.x - root.box.x, box.x - f.box.x);
+    gate('top', el.box.y - root.box.y, box.y - f.box.y);
+    gate('height', el.box.h, box.h);
+    gate('width', el.box.w, box.w, false);
+    if (el.text) {
+      if (!fs.existsSync(cropFile)) throw new Error(`${cell.file}: the extraction has no image of this cell`);
+      const chrome = PNG.sync.read(fs.readFileSync(cropFile));
+      const at = { x: el.box.x + CROP_MARGIN, y: el.box.y + CROP_MARGIN, w: el.box.w, h: el.box.h };
+      const [gc, gf] = [glyph(chrome, at, pixel(chrome, (CROP_MARGIN + 3) * S, (CROP_MARGIN + f.box.h / 2) * S)), glyph(fp, box, fbg)];
+      const dt = deltaE(gc, gf);
+      pc.textColor = { chrome: hex(gc), flutter: hex(gf), diff: dt, pass: dt < TEXT_DE };
+    }
+    record(`${part.toLowerCase()}.${id}`, pc);
+  }
 }
 
 // Failures, grouped by component and check, each with its worst cell.

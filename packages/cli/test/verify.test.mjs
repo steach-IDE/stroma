@@ -16,10 +16,12 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stroma-cli-verify-'));
 const sh = (cmd, args, cwd) => assert.equal(spawnSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' } }).status, 0, `${cmd} ${args.join(' ')}`);
 
 before(() => {
-  const storybook = path.join(example, 'storybook');
-  if (fs.existsSync(path.join(storybook, 'storybook-static', 'index.json'))) return;
-  sh('pnpm', ['install', '--frozen-lockfile'], storybook);
-  sh('pnpm', ['run', 'build-storybook'], storybook);
+  for (const name of ['carbon', 'shadcn-neutral']) {
+    const storybook = path.join(repo, 'examples', name, 'storybook');
+    if (fs.existsSync(path.join(storybook, 'storybook-static', 'index.json'))) continue;
+    sh('pnpm', ['install', '--frozen-lockfile'], storybook);
+    sh('pnpm', ['run', 'build-storybook'], storybook);
+  }
 });
 
 /** A copy of the Carbon example's DSIR, config and committed package, pointing at the example's Storybook build. */
@@ -55,6 +57,30 @@ test('on the Carbon example every cell passes, and the DSIR and goldens are unto
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(fs.readFileSync(path.join(dir, 'inferred', 'scorecard.md'), 'utf8'), /\*\*Passed:\*\* 780 of 780/);
   assert.deepEqual([fs.readFileSync(dsir, 'utf8'), snapshot(path.join(pkg, 'test', 'goldens'))], before);
+});
+
+test('on shadcn every component is compared, and a wrong colour in one card part fails that part alone', () => {
+  const from = path.join(repo, 'examples', 'shadcn-neutral');
+  const dir = tmp();
+  const config = JSON.parse(fs.readFileSync(path.join(from, 'stroma.config.json'), 'utf8'));
+  config.source.storybookBuild = path.join(from, 'storybook', 'storybook-static');
+  config.scribMapping = path.resolve(from, config.scribMapping);
+  delete config.overrides;
+  fs.writeFileSync(path.join(dir, 'stroma.config.json'), JSON.stringify(config));
+  const dsir = JSON.parse(fs.readFileSync(path.join(from, config.dsir), 'utf8'));
+  for (const rule of dsir.components.find((c) => c.name === 'CardDescription').rules) if (rule.set.fg) rule.set.fg = { token: 'destructive', alpha: 1 };
+  fs.mkdirSync(path.join(dir, 'inferred'), { recursive: true });
+  fs.writeFileSync(path.join(dir, config.dsir), JSON.stringify(dsir));
+  const pkg = path.join(dir, config.package.path);
+  fs.cpSync(path.join(from, config.package.path), pkg, { recursive: true, filter: (s) => !/\/(fonts|build|\.dart_tool)(\/|$)/.test(s) });
+  sh(path.join(repo, 'tool', 'pin-fonts.sh'), [pkg], repo);
+  const emitted = stroma(dir, 'emit');
+  assert.equal(emitted.status, 0, emitted.stderr);
+  const run = stroma(dir, 'verify');
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  const rows = [...fs.readFileSync(path.join(dir, 'inferred', 'scorecard.md'), 'utf8').matchAll(/^\| (\w+) \| (pass|partial|fail|not verified) \|/gm)].map((m) => [m[1], m[2]]);
+  assert.equal(rows.length, 9);
+  assert.deepEqual(rows.filter(([, status]) => status !== 'pass'), [['CardDescription', 'fail']]);
 });
 
 test('the scorecard fails on a failed gate or on no cells, and never passes a component it did not compare', () => {

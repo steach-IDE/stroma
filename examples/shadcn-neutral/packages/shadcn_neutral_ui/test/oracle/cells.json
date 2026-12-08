@@ -2581,10 +2581,15 @@
             }
           ],
           "action": {
-            "type": "Button",
-            "variant": "outline",
-            "size": "sm",
-            "text": "Edit"
+            "type": "CardAction",
+            "children": [
+              {
+                "type": "Button",
+                "variant": "outline",
+                "size": "sm",
+                "text": "Edit"
+              }
+            ]
           }
         },
         {
@@ -5192,10 +5197,15 @@
             }
           ],
           "action": {
-            "type": "Button",
-            "variant": "outline",
-            "size": "sm",
-            "text": "Edit"
+            "type": "CardAction",
+            "children": [
+              {
+                "type": "Button",
+                "variant": "outline",
+                "size": "sm",
+                "text": "Edit"
+              }
+            ]
           }
         },
         {
