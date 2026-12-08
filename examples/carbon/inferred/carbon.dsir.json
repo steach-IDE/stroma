@@ -1620,7 +1620,12 @@
         }
       ],
       "noops": [],
-      "unsupported": []
+      "unsupported": [
+        {
+          "what": "outline in 4 of 16 cells (focused)",
+          "why": "a DSIR has no outline, so Flutter draws none; e.g. 1px solid rgb(15, 98, 254), offset -2px"
+        }
+      ]
     }
   ]
 }

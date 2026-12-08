@@ -1,3 +1,4 @@
+import { outlineOf } from '../src/infer.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -179,4 +180,10 @@ test('a border set by the shorthand keeps its colour; a reset to no border recor
   assert.deepEqual(of(el([['border', '1px solid #228be6']], '1px', 'rgb(34, 139, 230)')).borderColor, { hex: '#228be6', alpha: 1 });
   assert.deepEqual(of(el([['border', 'var(--bd)']], '1px', 'rgb(34, 139, 230)')).borderColor, { hex: '#228be6', alpha: 1 });
   assert.equal(of(el([['border', '0']], '0px', 'rgb(0, 0, 0)')).borderColor, undefined);
+});
+
+test('a visible outline is reported; none, zero width and transparent are not', () => {
+  const style = (kind, width, color) => ({ 'outline-style': kind, 'outline-width': width, 'outline-color': color, 'outline-offset': '2px' });
+  assert.equal(outlineOf(style('solid', '2px', 'rgb(34, 139, 230)')), '2px solid rgb(34, 139, 230), offset 2px');
+  for (const off of [style('none', '2px', 'rgb(0, 0, 0)'), style('solid', '0px', 'rgb(0, 0, 0)'), style('solid', '2px', 'rgba(0, 0, 0, 0)'), style('solid', '2px', 'transparent')]) assert.equal(outlineOf(off), null);
 });

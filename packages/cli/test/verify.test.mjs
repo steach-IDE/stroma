@@ -82,7 +82,7 @@ test('on shadcn every component is compared, and a wrong colour in one card part
   const rows = [...card.matchAll(/^\| (\w+) \| (pass|partial|fail|not verified) \|/gm)].map((m) => [m[1], m[2]]);
   assert.equal(rows.length, 9);
   // The scorecard is the message: it says what differed, which matters on a machine you cannot see.
-  assert.deepEqual(rows.filter(([, status]) => status !== 'pass'), [['CardDescription', 'fail']], card);
+  assert.deepEqual(rows.filter(([, status]) => status === 'fail' || status === 'not verified'), [['CardDescription', 'fail']], card);
 });
 
 test('the scorecard fails on a failed gate or on no cells, and never passes a component it did not compare', () => {

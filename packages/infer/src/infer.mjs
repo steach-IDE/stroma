@@ -63,6 +63,13 @@ export function literalColor(css) {
   throw new Error(`a colour Stroma can't read yet: ${css}`);
 }
 
+/** A visible CSS outline as one line, or null. A DSIR has no outline, so inference lists it instead of dropping it. */
+export function outlineOf(style) {
+  const [kind, width, color] = ['outline-style', 'outline-width', 'outline-color'].map((p) => style[p]);
+  if (!kind || kind === 'none' || !(Number.parseFloat(width) > 0) || /^transparent$|,\s*0\)$|\/\s*0\)$/.test(color)) return null;
+  return `${width} ${kind} ${color}, offset ${style['outline-offset'] ?? '0px'}`;
+}
+
 /** Splits one cell's elements into parts: { slot, el, index }, skipping nested components and their insides. */
 function partsOf(elements, componentSlots, slotOf) {
   const skip = new Set();
@@ -139,7 +146,7 @@ export function infer({ extraction, license, source, overrides }) {
       const o = observed.get(part.slot);
       o.roles.set(part.el.role, (o.roles.get(part.el.role) ?? 0) + 1);
       if (part.slot === rootSlot) { o.isRoot = true; o.story ??= cell.story; }
-      o.obs.push({ when, values, tokenized, literals, icon, iconLiterals: iconMeasured?.literals, children: childSlots });
+      o.obs.push({ when, values, tokenized, literals, outline: outlineOf(part.el.style), icon, iconLiterals: iconMeasured?.literals, children: childSlots });
       for (const [name, value] of Object.entries(part.el.vars)) {
         if (name === '--radius') radiusBase ??= value;
         if (value) seeToken(name.slice(2), cell.theme ?? 'light', value);
@@ -212,6 +219,12 @@ export function infer({ extraction, license, source, overrides }) {
         const cat = COLOR_KEYS.includes(k) ? 'colour' : k === 'radius' ? 'radius' : SPACING_KEYS.includes(k) ? 'spacing' : null;
         if (cat) { share[cat][1]++; if (t) share[cat][0]++; }
       }
+    }
+
+    const outlined = o.obs.filter((x) => x.outline);
+    if (outlined.length) {
+      const states = [...new Set(outlined.map((x) => x.when.state))].sort().join(', ');
+      unsupported.push({ what: `outline in ${outlined.length} of ${o.obs.length} cells (${states})`, why: `a DSIR has no outline, so Flutter draws none; e.g. ${outlined[0].outline}` });
     }
 
     // Cascade order: fewer conditions first; within a key, mining order. Merge rules with identical conditions.
