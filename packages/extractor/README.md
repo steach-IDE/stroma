@@ -56,6 +56,10 @@ A web font that fails to load is replaced silently, and a font installed on the 
 
 The extractor's summary names a `system` or `fallback` story, `stroma-coverage` prints it, and inference writes a `note` on the DSIR's font token (`measured in a font installed on the machine that extracted it (Roboto Medium)…`) so the DSIR says what its numbers were measured in. On this repository's Storybooks: shadcn's Inter and Carbon's IBM Plex Sans are `web`; Material UI's Roboto is `system` (it is installed here; the page does not load it).
 
+## Text widths
+
+Chromium is launched with `--font-render-hinting=none`. Without it, Linux rounds each glyph's advance to a whole pixel: the same text came out narrower than on macOS and than in Flutter, enough to wrap a card description on one platform and not the other.
+
 ## No network
 
 Every request that is not to the Storybook's own server is aborted, and `index.json` lists them under `blocked` (the key is absent when there were none). A CDN font can't change a measurement, and one that is missing shows up as a URL, not as a quietly different width.

@@ -100,7 +100,9 @@ export async function extract({ storybook, out, stories = [], where = {}, root }
   const selected = stories.length ? ids.filter((id) => stories.includes(id)) : ids;
 
   const server = await serveStatic(storybook);
-  const browser = await chromium.launch();
+  // Linux Chromium otherwise rounds glyph advances to whole pixels, so text is a different width (and wraps
+  // differently) than on macOS or in Flutter.
+  const browser = await chromium.launch({ args: ['--font-render-hinting=none'] });
   const cells = [];
   const blocked = new Set();
   const seen = {}; // story -> what its cells showed, for the coverage section
