@@ -78,9 +78,11 @@ test('on shadcn every component is compared, and a wrong colour in one card part
   assert.equal(emitted.status, 0, emitted.stderr);
   const run = stroma(dir, 'verify');
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  const rows = [...fs.readFileSync(path.join(dir, 'inferred', 'scorecard.md'), 'utf8').matchAll(/^\| (\w+) \| (pass|partial|fail|not verified) \|/gm)].map((m) => [m[1], m[2]]);
+  const card = fs.readFileSync(path.join(dir, 'inferred', 'scorecard.md'), 'utf8');
+  const rows = [...card.matchAll(/^\| (\w+) \| (pass|partial|fail|not verified) \|/gm)].map((m) => [m[1], m[2]]);
   assert.equal(rows.length, 9);
-  assert.deepEqual(rows.filter(([, status]) => status !== 'pass'), [['CardDescription', 'fail']]);
+  // The scorecard is the message: it says what differed, which matters on a machine you cannot see.
+  assert.deepEqual(rows.filter(([, status]) => status !== 'pass'), [['CardDescription', 'fail']], card);
 });
 
 test('the scorecard fails on a failed gate or on no cells, and never passes a component it did not compare', () => {
