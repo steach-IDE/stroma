@@ -5,15 +5,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { oklchToSrgb, hex } from '../../enricher-shadcn/oklch.mjs';
+import { validate } from '../../dsir/src/validate.mjs';
 import { valuesOf, fallbacksOf } from './values.mjs';
 import { mine } from './mine.mjs';
 import { pageTokenNames } from '../../dsir/src/page.mjs';
 import { applyOverrides } from './overrides.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const { oklchToSrgb, hex } = await import(path.join(here, '..', '..', 'enricher-shadcn', 'oklch.mjs'));
-const { validate } = await import(path.join(here, '..', '..', 'dsir', 'src', 'validate.mjs'));
 
 const COLOR_KEYS = ['bg', 'fg', 'borderColor', 'ringColor'];
 const SPACING_KEYS = ['h', 'w', 'px', 'py', 'pt', 'pb', 'gap'];

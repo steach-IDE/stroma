@@ -13,6 +13,25 @@ node bin/stroma.mjs verify         # needs Flutter: compares the package with th
 
 (Published as `@steach/stroma` it is `npx @steach/stroma <command>`; it is not published yet.)
 
+## Quickstart: your own design system
+
+Stroma is not on npm yet. Someone with this repository and the Dart SDK builds the tarball once (`pnpm install && npm pack` in `packages/cli`); you need Node 20.19+, and Flutter for `verify`.
+
+```sh
+npm install /path/to/steach-stroma-0.0.0.tgz
+npx storybook build                       # in your design system: writes storybook-static/
+npx stroma init --storybook ./storybook-static --name acme_ui --license MIT
+npx stroma extract                        # downloads Chromium the first time
+npx stroma emit                           # writes packages/acme_ui
+npx stroma verify                         # compares it with the browser; read design-system/scorecard.md
+```
+
+**What your Storybook needs:** variants as `argTypes` with `options`; a `theme` global with toolbar items, if you have themes; and each component's outer element marked with `data-slot`, `data-part` or `data-scope`. Without a marker, set `"source": { "root": ".acme-button, .acme-badge" }` in `stroma.config.json` to the classes those elements carry.
+
+**Fonts:** `emit` names the `.ttf` files to copy into the package's `fonts/`. A system font (`system-ui`, `-apple-system`) needs none.
+
+**What to expect.** It suits components drawn from one element with an optional icon and text: buttons, badges, tags, tiles. **Not covered:** inputs, dialogs, menus, tables or anything with its own behaviour; CSS outlines (so a focus indicator drawn that way is missing in Flutter); pseudo-elements and portals. Compound components such as cards are only compared for shadcn's. Always read the scorecard's "Unsupported" and "not verified" rows, and look at the package before you ship it: the gates check sizes and colours, not every pixel.
+
 ## What works in this version
 
 | Command | Status |

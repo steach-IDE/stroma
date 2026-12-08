@@ -124,3 +124,26 @@ test('the commands that are not built yet say so and exit non-zero; an unknown o
   }
   assert.equal(stroma(tmp(), 'frobnicate').status, 2);
 });
+
+test('the packed tarball installs in an empty folder and emits there, with Node alone', () => {
+  const dir = copyExample('carbon', 'carbon_ui');
+  const npm = (cwd, ...args) => {
+    const run = spawnSync('npm', args, { cwd, encoding: 'utf8' });
+    assert.equal(run.status, 0, `npm ${args[0]}: ${run.stderr}`);
+    return run.stdout;
+  };
+  const packs = tmp();
+  npm(root, 'pack', '--ignore-scripts', '--pack-destination', packs); // `pnpm test` has just built dist/
+  const user = tmp();
+  fs.writeFileSync(path.join(user, 'package.json'), '{}');
+  npm(user, 'install', '--no-audit', '--no-fund', path.join(packs, fs.readdirSync(packs)[0]));
+  const installed = path.join(user, 'node_modules', '@steach', 'stroma');
+  for (const f of ['LICENSE', 'README.md']) assert.ok(fs.existsSync(path.join(installed, f)), f);
+  fs.rmSync(path.join(dir, 'packages'), { recursive: true });
+  const run = spawnSync(process.execPath, [path.join(installed, 'bin', 'stroma.mjs'), 'emit'], { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const committed = path.join(repo, 'examples', 'carbon', 'packages', 'carbon_ui');
+  for (const f of fs.readFileSync(path.join(committed, '.stroma-files'), 'utf8').split('\n').filter(Boolean)) {
+    assert.equal(fs.readFileSync(path.join(dir, 'packages', 'carbon_ui', f), 'utf8'), fs.readFileSync(path.join(committed, f), 'utf8'), f);
+  }
+});

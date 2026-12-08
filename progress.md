@@ -33,6 +33,7 @@ Nothing.
 
 ## Next
 
+0. From the Mantine trial (#62-#69): drawing CSS outlines needs a DSIR change (focus indicators are missing in Flutter; ask first, `feat-024`); publish `@steach/stroma` (the maintainer reserves the name); try a second unfamiliar system; component names from `--root` classes are long (`MantineButtonRoot`) until overridden; part backgrounds and borders are not gated.
 1. `feat-010`: `stroma review` and `update`; decide whether "not verified" should fail `verify` (all three examples now compare every component, #60); extracting a hosted URL; publishing.
 2. `feat-024` (stacked inset rings and outlines) and `feat-020` (layout values).
 3. The shadcn and Carbon `inferred` DSIRs carry an older `source.hash`: tokens and components are unchanged.
@@ -103,6 +104,9 @@ Nothing.
 | 2026-11-27 | The CLI runs the emitter compiled to JavaScript (`dart compile js`, built once) and its tests compare it with the committed packages the native Dart emitter wrote | `docs/usage.md` promises Node alone; byte-identity is what lets the npm and Dart paths produce the same output | Shelling out to `dart`; a second emitter in JavaScript |
 | 2026-12-08 | `stroma extract` ships the extractor, inference and DSIR packages by copying them into the CLI's `dist/lib` at build | No second copy of the code and no change to the packages | Publishing four packages; bundling |
 | 2026-12-08 | `verify` compares renders the oracle test saves in `build/`, with a fresh extraction | Works off Linux, never touches goldens, no stale cache | Reading committed goldens; `--update-goldens` |
+| 2026-12-08 | The emitter lists what it wrote in `.stroma-files`; only listed files are ever deleted | `emit` destroyed files users added | An exclusion list; owned directories |
+| 2026-12-08 | The extractor runs Chromium with `--font-render-hinting=none` (#61) | Linux rounded glyph widths and wrapped text differently | Changing the fixture text; looser gates |
+| 2026-12-08 | With `--root`, a class it names is the part, before the block-class rule | A CSS-module hash came first on Mantine | Naming from story titles |
 | 2026-11-26 | Same working rules as Aegil and Scrib: issue first, issue-named branches, one-line commits, no agent attribution | The three repositories should work alike | — |
 
 ## Files modified
@@ -118,6 +122,7 @@ All files in the repository were created on 2026-11-26.
 | CLI extract (#56) | `pnpm run test` (packages/cli) | 9/9 pass |
 | CLI verify (#58) | `node --test test/verify.test.mjs` (packages/cli) | 3/3 pass, Carbon 780/780 |
 | Card in verify (#60) | `stroma verify` (shadcn), `node --test test/verify.test.mjs` | 448/448, 4/4 |
+| Mantine trial (#62-#69) | packed CLI: `init`, `extract`, `emit`, `verify` | 120/120 cells, macOS |
 | DSIR fixture | `node packages/dsir/bin/validate.mjs packages/dsir/fixtures/shadcn/shadcn.dsir.json` | `valid DSIR 0.2.0`, exit 0 |
 
 ## Notes for the next session

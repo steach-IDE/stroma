@@ -15,11 +15,13 @@
   "files": [
     "bin",
     "src",
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test"
+    "test": "node scripts/build.mjs && node --test",
+    "prepack": "node scripts/build.mjs"
   },
   "dependencies": {
     "ajv": "8.20.0",
