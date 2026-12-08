@@ -81,7 +81,8 @@ Map<String, String> emitPackage({
   final files = <String, List<Map<String, dynamic>>>{};
   for (final c in components) {
     // CardHeader, CardTitle, ... live in card.dart, as they do in card.tsx.
-    final file = _snake(RegExp('^[A-Z][a-z]+').firstMatch(c['name'] as String)!.group(0)!);
+    final name = c['name'] as String;
+    final file = _snake(RegExp('^[A-Z][a-z]+').stringMatch(name) ?? name);
     (files[file] ??= []).add(c);
   }
   for (final entry in files.entries) {

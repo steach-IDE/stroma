@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mine } from '../src/mine.mjs';
 import { colorRef, fallbacksOf, valuesOf } from '../src/values.mjs';
-import { infer, literalColor } from '../src/infer.mjs';
+import { infer, literalColor, slotNamer } from '../src/infer.mjs';
 import { compare } from '../src/compare.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -162,4 +162,13 @@ test('the DSIR says when its numbers were measured in a font the page did not lo
   assert.equal(build({ 'x--default': { requested: ['Roboto'], used: [{ family: 'Roboto', custom: true }], source: 'web' } }).note, undefined);
   assert.match(build({ 'x--default': { requested: ['Roboto'], used: [{ family: 'Roboto Medium', custom: false }], source: 'system' } }).note, /installed on the machine.*Roboto Medium/);
   assert.match(build({ 'x--default': { requested: ['Roboto'], used: [{ family: 'Helvetica', custom: false }], source: 'fallback' } }).note, /fallback font \(Helvetica\).*did not load/);
+});
+
+test('the class the root selector names is the part, whatever class comes first', () => {
+  const el = (cls, extra = {}) => ({ attrs: { class: cls, ...extra } });
+  const slot = slotNamer('.mantine-Button-root, .mantine-Badge-root');
+  assert.equal(slot(el('m_347db0ec mantine-Badge-root')), 'mantine-Badge-root');
+  assert.equal(slot(el('m_347db0ec mantine-Badge-root', { 'data-slot': 'badge' })), 'badge');
+  assert.equal(slot(el('cds--btn cds--btn--primary')), 'cds--btn');
+  assert.equal(slotNamer()(el('first second')), 'first');
 });

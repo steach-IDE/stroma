@@ -4,7 +4,7 @@
     "kind": "storybook",
     "url": "local Storybook build",
     "license": "MIT",
-    "hash": "sha256:63c08ec48a377b09d6c26804f048e816c1f16e9c234aac2c48fd398960e83446"
+    "hash": "sha256:bf06863b4d73aba36912d251d041cd49a1269754c496f8e008e3aa4f5f1f49fe"
   },
   "tokens": {
     "color": {},
@@ -41,7 +41,7 @@
   "components": [
     {
       "name": "Button",
-      "slot": "MuiButtonBase-root",
+      "slot": "MuiButton-root",
       "role": "button",
       "behaviour": "button",
       "variants": {

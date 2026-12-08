@@ -22,7 +22,18 @@ export const blockOf = (cls) => {
   const c = cls.split(/\s+/);
   return c.find((x) => c.some((y) => y.startsWith(`${x}--`))) ?? c[0];
 };
-const slotOf = (e) => e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope'] ?? (e.attrs.class ? blockOf(e.attrs.class) : null);
+/**
+ * An element's part: its marker; else the class the extraction's `root` selector names (a CSS-module hash or a utility
+ * class may come first on the element); else its block class.
+ */
+export const slotNamer = (root = '') => {
+  const named = root.split(',').map((s) => s.trim()).filter((s) => /^\.[\w-]+$/.test(s)).map((s) => s.slice(1));
+  return (e) => {
+    const classes = (e.attrs.class ?? '').split(/\s+/).filter(Boolean);
+    return e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope']
+      ?? named.find((c) => classes.includes(c)) ?? (classes.length ? blockOf(e.attrs.class) : null);
+  };
+};
 // `cds--btn` -> Btn: the design system's prefix is not part of the component's name.
 export const pascal = (slot) => slot.split('--').pop().split(/[-_]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -53,7 +64,7 @@ export function literalColor(css) {
 }
 
 /** Splits one cell's elements into parts: { slot, el, index }, skipping nested components and their insides. */
-function partsOf(elements, componentSlots) {
+function partsOf(elements, componentSlots, slotOf) {
   const skip = new Set();
   const parts = [];
   elements.forEach((el, i) => {
@@ -75,6 +86,7 @@ function partParent(elements, index, partIndices) {
 export function infer({ extraction, license, source, overrides }) {
   const indexText = fs.readFileSync(path.join(extraction, 'index.json'), 'utf8');
   const index = JSON.parse(indexText);
+  const slotOf = slotNamer(index.root);
   const cells = index.cells.map((c) => ({ ...c, data: JSON.parse(fs.readFileSync(path.join(extraction, c.file), 'utf8')) }));
   const componentSlots = new Set(cells.map((c) => slotOf(c.data.elements[0])));
 
@@ -82,7 +94,7 @@ export function infer({ extraction, license, source, overrides }) {
   const inPlay = new Map();
   for (const cell of cells) {
     const els = cell.data.elements;
-    for (const part of partsOf(els, componentSlots).parts) {
+    for (const part of partsOf(els, componentSlots, slotOf).parts) {
       const slot = inPlay.get(part.slot) ?? { root: new Set(), icon: new Set() };
       // (An empty shadow list is only ever written where a shadow is in play, so it does not put the key in play.)
       Object.entries(valuesOf(part.el, literalColor).values).forEach(([k, v]) => { if (!(k === 'shadow' && v.length === 0)) slot.root.add(k); });
@@ -106,7 +118,7 @@ export function infer({ extraction, license, source, overrides }) {
   let fontFamily = null;
   for (const cell of cells) {
     const els = cell.data.elements;
-    const { parts } = partsOf(els, componentSlots);
+    const { parts } = partsOf(els, componentSlots, slotOf);
     const partIndices = new Set(parts.map((p) => p.index));
     const rootSlot = parts[0].slot;
     for (const part of parts) {

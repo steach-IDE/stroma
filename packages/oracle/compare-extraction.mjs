@@ -12,7 +12,7 @@ import path from 'node:path';
 import { PNG } from 'pngjs';
 import { LIMITS, S, crop, deltaE, glyph, hex, pixel, radius, sample, ssim } from './pixels.mjs';
 import { CROP_MARGIN } from '../extractor/src/crop.mjs';
-import { blockOf, literalColor } from '../infer/src/infer.mjs';
+import { literalColor, slotNamer } from '../infer/src/infer.mjs';
 import { pageTokenNames } from '../dsir/src/page.mjs';
 
 const arg = (name, fallback) => {
@@ -29,6 +29,7 @@ if (!extraction || !dsirPath || !pkg) {
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const dsir = readJson(dsirPath);
 const index = readJson(path.join(extraction, 'index.json'));
+const slotOf = slotNamer(index.root);
 const flutterDir = path.join(pkg, 'build', 'oracle', 'flutter');
 
 /** Text colour tolerance, dE2000. */
@@ -60,7 +61,6 @@ const png = (sheet) => (goldens[sheet] ??= PNG.sync.read(fs.readFileSync(path.jo
 const geometry = {};
 const flutter = (sheet) => (geometry[sheet] ??= readJson(path.join(flutterDir, `${sheet}.json`)));
 
-const slotOf = (e) => e.attrs['data-slot'] ?? e.attrs['data-part'] ?? e.attrs['data-scope'];
 // A compound story (a card) has no variant args to name its cell: it is the cell that draws the same tree of
 // components and texts, on both sides in document order.
 const treeOfNode = (n) => [[n.$component ?? n.type, n.text ?? ''], ...(n.children ?? []).flatMap(treeOfNode), ...(n.action ? treeOfNode(n.action) : [])];
@@ -73,7 +73,7 @@ const seen = new Set();
 for (const cell of index.cells) {
   const data = readJson(path.join(extraction, cell.file));
   const root = data.elements[0];
-  const slot = slotOf(root) ?? blockOf(root.attrs.class ?? '');
+  const slot = slotOf(root);
   const comp = components[slot];
   if (!comp) { skipped.push({ id: cell.file, story: cell.story, why: 'the DSIR has no component for this story' }); continue; }
   const name = comp.name.toLowerCase(); // the DSIR's name (overrides may have renamed what inference called it)
